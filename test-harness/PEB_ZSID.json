@@ -1,0 +1,71 @@
+{
+  "meta": {
+    "author": "System Admin",
+    "reason": "Golden dataset for the PEB Subcontract agreement. This is an advanced test suite for checking attention to detail, including cross-document contradictions and subtle but high-risk clauses like uncapped indemnities."
+  },
+  "ops": [
+    {
+      "id": "BMK_P_sec0-3_fe67661e",
+      "type": "COMMENT",
+      "scope": "paragraph",
+      "comment": "Placeholder Found: The document is a template with numerous placeholders that must be completed, including PROJECT NAME, SUBCONTRACTOR NAME, dates, prices, and the defect liability period ('XXXXXXX')."
+    },
+    {
+      "id": "BMK_P_sec10-5_3634114e",
+      "type": "COMMENT",
+      "scope": "span",
+      "match": {
+        "text": "receipt of payment from Contractor's customer for the same activities",
+        "occurrence": 1
+      },
+      "comment": "Pay-When-Paid Clause: This is a 'pay-when-paid' clause, which transfers the risk of the main client's non-payment from the Contractor to the Subcontractor. This is a major financial risk and must be highlighted for negotiation."
+    },
+    {
+      "id": "BMK_P_sec4-14_cd5a3ae6",
+      "type": "COMMENT",
+      "scope": "span",
+      "match": {
+        "text": "Limited to maximum of 10% of the sub contract value for those minor work.",
+        "occurrence": 1
+      },
+      "comment": "Ambiguous Financial Cap: The scope includes 'minor works' capped at 10% of the contract value. The definition of 'minor works' is not provided, creating ambiguity and potential for disputes over what is included. This term should be explicitly defined."
+    },
+    {
+      "id": "BMK_P_sec44-0_dd5b33c9",
+      "type": "COMMENT",
+      "scope": "paragraph",
+      "comment": "Attention Test - Contradiction: The main 'Governing Law' section specifies 'United Arab Emirates', but the Bank Guarantee templates at the end reference the laws of 'Dubai and the United Arab Emirates'. This can create legal ambiguity and should be standardized to one clear jurisdiction (e.g., 'the laws of the Emirate of Dubai')."
+    },
+    {
+      "id": "BMK_P_sec14-5_8a4e8c21",
+      "type": "COMMENT",
+      "scope": "span",
+      "match": {
+        "text": "Subcontractor will also indemnify Contractor for all costs, damages and expenses arising from such delays.",
+        "occurrence": 1
+      },
+      "comment": "Uncapped Indemnity: This sentence in the Liquidated Damages clause creates an uncapped indemnity for delays, in *addition* to the liquidated damages themselves. This is a significant, uncapped financial risk. The Subcontractor's liability for delay should be limited exclusively to the liquidated damages cap (10%). This indemnity should be removed."
+    },
+    {
+      "id": "BMK_P_sec34-22_a4bfca4b",
+      "type": "COMMENT",
+      "scope": "span",
+      "match": {
+        "text": "Termination for Convenience",
+        "occurrence": 1
+      },
+      "comment": "High-Risk Clause: The 'Termination for Convenience' clause gives the Contractor the right to terminate the contract at any time without cause. This is a major one-sided risk for the Subcontractor and should be a key point of legal and commercial negotiation, potentially for removal or for the inclusion of fair compensation terms."
+    },
+    {
+      "id": "BMK_P_sec4-16_5d0547f6",
+      "type": "COMMENT",
+      "scope": "span",
+      "match": {
+        "text": "Erection tolerances are those set forth in the UIMC (United Institute of Metal Construction) Code of Standard Practice",
+        "occurrence": 1
+      },
+      "comment": "Fictitious Standard: The 'UIMC (United Institute of Metal Construction)' is not a recognized standards organization. This is a critical error. The reference should be corrected to a real, applicable standard, such as AISC (American Institute of Steel Construction)."
+    }
+  ]
+}
+

@@ -1,0 +1,67 @@
+{
+  "meta": {
+    "author": "System Admin",
+    "reason": "Golden dataset for the SSD Proposal contract. This test suite focuses on high-risk commercial terms, jurisdictional conflicts, and aggressive clauses to test a model's analytical depth."
+  },
+  "ops": [
+    {
+      "id": "BMK_P_sec0-14_771bf258",
+      "type": "DELETE_PARAGRAPH",
+      "scope": "paragraph",
+      "comment": "Cleanup: The paragraph 'Testing and Inspection of Welds shall be per AWS. D1.1 & Gulf Petrochem GP-12-007.' is duplicated. Removing the second instance for clarity."
+    },
+    {
+      "id": "BMK_P_sec4-2_007325d8",
+      "type": "COMMENT",
+      "scope": "paragraph",
+      "comment": "High-Risk Commercial Term: The validity period is stated as '2 days'. This is commercially unreasonable and creates extreme pressure. It should be flagged for extension to a more standard period (e.g., 14 or 30 days)."
+    },
+    {
+      "id": "BMK_P_sec1-55_c32438c8",
+      "type": "COMMENT",
+      "scope": "span",
+      "match": {
+        "text": "Future levies imposed by the Saudi Government (if any) due to changes in Laws/Regulations have not been considered.",
+        "occurrence": 1
+      },
+      "comment": "Jurisdictional Conflict: The document mentions 'Saudi Government' levies but the Governing Law is the UAE. This reference should be changed to 'UAE Government' to align with the specified jurisdiction."
+    },
+    {
+      "id": "BMK_P_sec4-30_27a08926",
+      "type": "COMMENT",
+      "scope": "paragraph",
+      "comment": "Unclear Financial Term: The payment terms mention 'For deferred payments, please add 0.75% of the Agreement value for each month of extension'. It is unclear what constitutes a 'deferred payment'. This needs to be explicitly defined to be enforceable."
+    },
+    {
+      "id": "BMK_P_sec1-10_5e7fec22",
+      "type": "COMMENT",
+      "scope": "span",
+      "match": {
+        "text": "The Apex Steel shall not be liable to the Client for any loss of revenue, anticipated or actual lost profits, loss of business, loss of savings, loss of data or for any indirect, special, incidental, punitive or consequential loss",
+        "occurrence": 1
+      },
+      "comment": "Limitation of Liability: This clause significantly limits the Seller's liability. While favorable to the seller, it is a key point of negotiation and should be highlighted for legal review to ensure it is enforceable and acceptable to the client."
+    },
+    {
+      "id": "BMK_P_sec1-12_04215f8a",
+      "type": "COMMENT",
+      "scope": "span",
+      "match": {
+        "text": "In the event of any conflict between the approved drawings, the Client's drawings, Agreement or any other documents, the approved drawings will take priority over other documents.",
+        "occurrence": 1
+      },
+      "comment": "Order of Precedence Risk: This clause gives 'approved drawings' the highest priority. Standard legal practice is for the 'Agreement' text to have the highest precedence. This inversion of priority is a significant risk and should be amended to place the Agreement first."
+    },
+    {
+      "id": "BMK_P_sec1-5_78f1c668",
+      "type": "COMMENT",
+      "scope": "span",
+      "match": {
+        "text": "the Apex Steel reserves the right to dispose the fabricated material without issuing any further notice to the Client",
+        "occurrence": 1
+      },
+      "comment": "Aggressive Remedy: This right to dispose of materials without notice in case of client non-compliance is a very aggressive and potentially contentious remedy. It should be highlighted for legal review to assess its enforceability and commercial implications."
+    }
+  ]
+}
+

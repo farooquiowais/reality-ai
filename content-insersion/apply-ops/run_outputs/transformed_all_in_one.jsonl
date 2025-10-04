@@ -1,0 +1,39 @@
+{"Id":"P:sec35-21_6cb60896","Type":"DELETE_PARAGRAPH","Status":"applied","ResolvedTarget":{"SectionIndex":35,"ParagraphIndex":21},"DurationMs":4}
+{"Id":"P:sec43-5_04d1b4cf","Type":"DELETE_PARAGRAPH","Status":"applied","ResolvedTarget":{"SectionIndex":43,"ParagraphIndex":5},"DurationMs":0}
+{"Id":"P:sec58-3_e72184f5","Type":"DELETE_PARAGRAPH","Status":"applied","ResolvedTarget":{"SectionIndex":58,"ParagraphIndex":3},"DurationMs":0}
+{"Id":"P:sec58-2_d95ecd7f","Type":"DELETE_PARAGRAPH","Status":"applied","ResolvedTarget":{"SectionIndex":58,"ParagraphIndex":2},"DurationMs":0}
+{"Id":"P:sec42-1_15e08634","Type":"INSERT","Status":"applied","ResolvedTarget":{"SectionIndex":42,"ParagraphIndex":1},"DurationMs":1}
+{"Id":"P:sec58-4_654ef787","Type":"INSERT","Status":"applied","ResolvedTarget":{"SectionIndex":58,"ParagraphIndex":4},"DurationMs":0}
+{"Id":"P:sec42-4_75c6cff1","Type":"INSERT","Status":"applied","ResolvedTarget":{"SectionIndex":42,"ParagraphIndex":4},"DurationMs":0}
+{"Id":"P:sec42-9_5afdf211","Type":"INSERT","Status":"applied","ResolvedTarget":{"SectionIndex":42,"ParagraphIndex":9},"DurationMs":0}
+{"Id":"P:sec42-6_42655ea1","Type":"INSERT","Status":"applied","ResolvedTarget":{"SectionIndex":42,"ParagraphIndex":6},"DurationMs":0}
+{"Id":"P:sec58-6_d3b6f344","Type":"INSERT","Status":"applied","ResolvedTarget":{"SectionIndex":58,"ParagraphIndex":6},"DurationMs":0}
+{"Id":"H:1-45_ff170a7b","Type":"INSERT","Status":"applied","ResolvedTarget":"documentEnd","FinalParagraphIndex":616,"DurationMs":9}
+{"Id":"H:1-58_bfeb49c3","Type":"INSERT","Status":"applied","ResolvedTarget":"documentEnd","FinalParagraphIndex":617,"DurationMs":0}
+{"Id":"H:1-57_0e5df5d5","Type":"INSERT","Status":"applied","ResolvedTarget":"documentEnd","FinalParagraphIndex":618,"DurationMs":0}
+{"Id":"P:sec35-0_bde94582","Type":"INSERT","Status":"rejected","Reason":"appendToSection requires the anchor ID to be a heading.","ResolvedTarget":{"SectionIndex":35,"ParagraphIndex":0},"DurationMs":0}
+{"Id":"P:sec39-1_02a34327","Type":"COMMENT","Status":"rejected","Reason":"Match text \u0027Pre galvanized steel coils\u0027 not found for occurrence 1.","ResolvedTarget":{"SectionIndex":39,"ParagraphIndex":1},"MatchFound":false,"DurationMs":1}
+{"Id":"P:sec58-31_8ea65500","Type":"COMMENT","Status":"rejected","Reason":"Match text \u0027Partial shipment\u0027 not found for occurrence 5.","ResolvedTarget":{"SectionIndex":58,"ParagraphIndex":31},"MatchFound":false,"DurationMs":0}
+{"Id":"T:sec58-0","Type":"COMMENT","Status":"rejected","Reason":"Table targets are not supported.","DurationMs":0}
+{"Id":"P:sec42-2_156ffed8","Type":"INSERT","Status":"rejected","Reason":"Invalid insert position: \u0027during\u0027. Must be \u0027before\u0027, \u0027after\u0027, or \u0027appendToSection\u0027.","ResolvedTarget":{"SectionIndex":42,"ParagraphIndex":2},"DurationMs":0}
+{"Id":"P:sec35-3_3b2e4e9c","Type":"REWRITE_PARAGRAPH","Status":"rejected","Reason":"newText is required for REWRITE_PARAGRAPH.","ResolvedTarget":{"SectionIndex":35,"ParagraphIndex":3},"DurationMs":1}
+{"Id":"P:sec38-2_2fd49ba6","Type":"REWRITE_PARAGRAPH","Status":"applied","ResolvedTarget":{"SectionIndex":38,"ParagraphIndex":2},"DiffStats":{"InsertedTokens":15,"DeletedTokens":0},"DurationMs":6}
+{"Id":"H:1-34_748748a8","Type":"INSERT","Status":"applied","ResolvedTarget":"documentEnd","FinalParagraphIndex":619,"DurationMs":0}
+{"Id":"P:sec44-0_475849f3","Type":"COMMENT","Status":"applied","ResolvedTarget":{"SectionIndex":44,"ParagraphIndex":0},"DurationMs":0}
+{"Id":"P:sec38-1_72567530","Type":"COMMENT","Status":"rejected","Reason":"Match text \u0027SA 2.5\u0027 not found for occurrence 1.","ResolvedTarget":{"SectionIndex":38,"ParagraphIndex":1},"MatchFound":false,"DurationMs":0}
+{"Id":"P:sec58-7_92192d76","Type":"REWRITE_PARAGRAPH","Status":"applied","ResolvedTarget":{"SectionIndex":58,"ParagraphIndex":7},"DiffStats":{"InsertedTokens":19,"DeletedTokens":18},"DurationMs":1}
+{"Id":"P:sec58-35_27470c89","Type":"COMMENT","Status":"applied","ResolvedTarget":{"SectionIndex":58,"ParagraphIndex":35},"DurationMs":0}
+{"Id":"P:sec58-31_8ea65500","Type":"COMMENT","Status":"rejected","Reason":"Match text \u0027Partial shipment\u0027 not found for occurrence 1.","ResolvedTarget":{"SectionIndex":58,"ParagraphIndex":31},"MatchFound":false,"DurationMs":0}
+{"Id":"P:sec35-15_5068c7e1","Type":"REWRITE_PARAGRAPH","Status":"applied","ResolvedTarget":{"SectionIndex":35,"ParagraphIndex":15},"DiffStats":{"InsertedTokens":7,"DeletedTokens":0},"DurationMs":0}
+{"Id":"P:sec35-18_220af88b","Type":"COMMENT","Status":"rejected","Reason":"Match text \u00274th Edition\u0027 not found for occurrence 1.","ResolvedTarget":{"SectionIndex":35,"ParagraphIndex":18},"MatchFound":false,"DurationMs":0}
+{"Id":"P:sec38-0_57934f13","Type":"REWRITE_PARAGRAPH","Status":"applied","ResolvedTarget":{"SectionIndex":38,"ParagraphIndex":0},"DiffStats":{"InsertedTokens":11,"DeletedTokens":1},"DurationMs":0}
+{"Id":"P:sec43-3_d044e3ce","Type":"COMMENT","Status":"rejected","Reason":"Match text \u0027vide emails\u0027 not found for occurrence 1.","ResolvedTarget":{"SectionIndex":43,"ParagraphIndex":3},"MatchFound":false,"DurationMs":0}
+{"Id":"P:sec45-1_932c2389","Type":"REWRITE_PARAGRAPH","Status":"applied","ResolvedTarget":{"SectionIndex":45,"ParagraphIndex":1},"DiffStats":{"InsertedTokens":17,"DeletedTokens":15},"DurationMs":0}
+{"Id":"P:sec53-1_ec4996f0","Type":"COMMENT","Status":"applied","ResolvedTarget":{"SectionIndex":53,"ParagraphIndex":1},"DurationMs":0}
+{"Id":"P:sec55-0_8f370a38","Type":"REWRITE_PARAGRAPH","Status":"applied","ResolvedTarget":{"SectionIndex":55,"ParagraphIndex":0},"DiffStats":{"InsertedTokens":24,"DeletedTokens":11},"DurationMs":0}
+{"Id":"P:sec57-0_6ce3976c","Type":"COMMENT","Status":"rejected","Reason":"Match text \u0027Seller\u0027 not found for occurrence 2.","ResolvedTarget":{"SectionIndex":57,"ParagraphIndex":0},"MatchFound":false,"DurationMs":0}
+{"Id":"P:sec54-2_5b6ea90c","Type":"COMMENT","Status":"rejected","Reason":"Match text \u0027Agreement\u0027 not found for occurrence 1.","ResolvedTarget":{"SectionIndex":54,"ParagraphIndex":2},"MatchFound":false,"DurationMs":0}
+{"Id":"P:sec54-2_5b6ea90c","Type":"COMMENT","Status":"rejected","Reason":"Match text \u0027Agreement\u0027 not found for occurrence 2.","ResolvedTarget":{"SectionIndex":54,"ParagraphIndex":2},"MatchFound":false,"DurationMs":0}
+{"Id":"P:sec54-2_5b6ea90c","Type":"COMMENT","Status":"rejected","Reason":"Match text \u0027Agreement\u0027 not found for occurrence 3.","ResolvedTarget":{"SectionIndex":54,"ParagraphIndex":2},"MatchFound":false,"DurationMs":0}
+{"Id":"P:sec54-4_06199704","Type":"COMMENT","Status":"rejected","Reason":"Match text \u0027Client\u0027 not found for occurrence 2.","ResolvedTarget":{"SectionIndex":54,"ParagraphIndex":4},"MatchFound":false,"DurationMs":0}
+{"Id":"P:sec44-1_f05c14de","Type":"REWRITE_PARAGRAPH","Status":"applied","ResolvedTarget":{"SectionIndex":44,"ParagraphIndex":1},"DiffStats":{"InsertedTokens":50,"DeletedTokens":45},"DurationMs":0}

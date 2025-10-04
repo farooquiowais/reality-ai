@@ -1,0 +1,5 @@
+/root/Gemini/DocxEditorTool/apply-ops/obj/Release/net9.0/apply-ops.csproj.AssemblyReference.cache
+/root/Gemini/DocxEditorTool/apply-ops/obj/Release/net9.0/apply-ops.GeneratedMSBuildEditorConfig.editorconfig
+/root/Gemini/DocxEditorTool/apply-ops/obj/Release/net9.0/apply-ops.AssemblyInfoInputs.cache
+/root/Gemini/DocxEditorTool/apply-ops/obj/Release/net9.0/apply-ops.AssemblyInfo.cs
+/root/Gemini/DocxEditorTool/apply-ops/obj/Release/net9.0/apply-ops.csproj.CoreCompileInputs.cache

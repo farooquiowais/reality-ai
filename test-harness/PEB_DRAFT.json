@@ -1,0 +1,63 @@
+{
+  "meta": {
+    "author": "System Admin",
+    "reason": "Golden dataset for the PEB Draft contract. This test suite includes easy, medium, and hard difficulty checks to benchmark model performance on legal and commercial term analysis."
+  },
+  "ops": [
+    {
+      "id": "BMK_H_sec25-1_2b72727d",
+      "type": "COMMENT",
+      "scope": "paragraph",
+      "comment": "Placeholder Found: The contract agreement section contains placeholder values for 'Proposal No.', 'Rev.No.', 'Dated', and 'CONTRACT PRICE'. These must be completed before signing."
+    },
+    {
+      "id": "BMK_P_sec11-1_f05c14de",
+      "type": "REWRITE_PARAGRAPH",
+      "scope": "paragraph",
+      "newText": "If the job (project) is not 'Released for Production' within one month from the date of signing the Agreement at the Seller's head office and/or submission of approval drawings, whichever is latest, it will be subject to delivery change and price change in accordance with the prevailing delivery schedules and prices at the end of the above noted period.",
+      "comment": "Grammar Fix: Corrected 'ONE months' to 'one month' for grammatical accuracy."
+    },
+    {
+      "id": "BMK_H_sec25-1_2b72727d",
+      "type": "COMMENT",
+      "scope": "paragraph",
+      "comment": "Ambiguous Entity: The contract agreement section references two different company names for the seller ('Summit Structures Inc. Prefabricated Buildings Div. Ltd.' and 'Summit Structures Inc.'). This must be standardized to a single, correct legal entity name throughout."
+    },
+    {
+      "id": "BMK_P_sec3-11_8d279259",
+      "type": "COMMENT",
+      "scope": "span",
+      "match": {
+        "text": "The 2001 Edition of Cold Formed Steel Design Manual",
+        "occurrence": 1
+      },
+      "comment": "Outdated Standard: This standard is over two decades old. The contract should reference the latest edition (e.g., AISI S100-2016 or newer) to ensure modern engineering practices."
+    },
+    {
+      "id": "BMK_H_sec24-1_bfeb49c3",
+      "type": "COMMENT",
+      "scope": "paragraph",
+      "comment": "Liability Risk: Section 21 ('Certified Builders') lists specific third-party companies. This could be interpreted as an official endorsement, creating potential liability for the Seller if those builders underperform. Recommend removing this section entirely."
+    },
+    {
+      "id": "BMK_P_sec23-0_6ce3976c",
+      "type": "COMMENT",
+      "scope": "span",
+      "match": {
+        "text": "The Client shall be responsible to pay the Seller for any additional costs or incidental due to a failure to perform its obligations under this agreement to the extent, that such failure is directly caused by a force majeure event",
+        "occurrence": 1
+      },
+      "comment": "One-Sided Clause: This Force Majeure clause is written one-sidedly, only excusing the Seller's non-performance. A fair contract would make this clause reciprocal, excusing either party for events beyond their control. This should be reviewed and amended for mutuality."
+    },
+    {
+      "id": "BMK_P_sec21-15_52bbe4f2",
+      "type": "COMMENT",
+      "scope": "span",
+      "match": {
+        "text": "In the event of breach of warranty, the limit of any claim shall be correction or replacement of defective material and correction of defective workmanship. Under no circumstances will the Seller be responsible for consequential damages",
+        "occurrence": 1
+      },
+      "comment": "Review Consequential Damages Exclusion: The complete exclusion of 'consequential damages' is standard but should be reviewed. It protects the Seller from claims like lost profit but might be contentious with the Client. Highlight for legal negotiation."
+    }
+  ]
+}
