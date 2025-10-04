@@ -66,3 +66,4 @@
 /root/reality-ai/content-insersion/apply-ops/obj/release/net8.0/apply-ops.pdb
 /root/reality-ai/content-insersion/apply-ops/obj/release/net8.0/apply-ops.genruntimeconfig.cache
 /root/reality-ai/content-insersion/apply-ops/obj/release/net8.0/ref/apply-ops.dll
+/root/reality-ai/content-insersion/apply-ops/obj/release/net8.0/apply-ops.sourcelink.json

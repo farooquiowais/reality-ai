@@ -60,6 +60,7 @@
 /root/reality-ai/content-insersion/apply-ops/obj/Debug/net8.0/apply-ops.AssemblyInfoInputs.cache
 /root/reality-ai/content-insersion/apply-ops/obj/Debug/net8.0/apply-ops.AssemblyInfo.cs
 /root/reality-ai/content-insersion/apply-ops/obj/Debug/net8.0/apply-ops.csproj.CoreCompileInputs.cache
+/root/reality-ai/content-insersion/apply-ops/obj/Debug/net8.0/apply-ops.sourcelink.json
 /root/reality-ai/content-insersion/apply-ops/obj/Debug/net8.0/apply-ops.csproj.Up2Date
 /root/reality-ai/content-insersion/apply-ops/obj/Debug/net8.0/apply-ops.dll
 /root/reality-ai/content-insersion/apply-ops/obj/Debug/net8.0/refint/apply-ops.dll

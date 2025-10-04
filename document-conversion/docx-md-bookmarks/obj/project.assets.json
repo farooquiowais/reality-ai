@@ -142,11 +142,11 @@
   "project": {
     "version": "1.0.0",
     "restore": {
-      "projectUniqueName": "/root/reality-ai/content-insersion/docx-md-bookmarks/docx-md-bookmarks.csproj",
+      "projectUniqueName": "/root/reality-ai/document-conversion/docx-md-bookmarks/docx-md-bookmarks.csproj",
       "projectName": "docx-md-bookmarks",
-      "projectPath": "/root/reality-ai/content-insersion/docx-md-bookmarks/docx-md-bookmarks.csproj",
+      "projectPath": "/root/reality-ai/document-conversion/docx-md-bookmarks/docx-md-bookmarks.csproj",
       "packagesPath": "/root/.nuget/packages/",
-      "outputPath": "/root/reality-ai/content-insersion/docx-md-bookmarks/obj/",
+      "outputPath": "/root/reality-ai/document-conversion/docx-md-bookmarks/obj/",
       "projectStyle": "PackageReference",
       "configFilePaths": [
         "/root/.nuget/NuGet/NuGet.Config"

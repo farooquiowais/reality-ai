@@ -1,7 +1,0 @@
-{"Id":"BMK_H_sec25-1_2b72727d","Type":"COMMENT","Status":"applied","DurationMs":20}
-{"Id":"BMK_P_sec11-1_f05c14de","Type":"REWRITE_PARAGRAPH","Status":"applied","DiffStats":{"Inserted":1,"Deleted":1},"DurationMs":26}
-{"Id":"BMK_H_sec25-1_2b72727d","Type":"COMMENT","Status":"applied","DurationMs":13}
-{"Id":"BMK_P_sec3-11_8d279259","Type":"COMMENT","Status":"applied","DurationMs":7}
-{"Id":"BMK_H_sec24-1_bfeb49c3","Type":"COMMENT","Status":"applied","DurationMs":12}
-{"Id":"BMK_P_sec23-0_6ce3976c","Type":"COMMENT","Status":"applied","DurationMs":12}
-{"Id":"BMK_P_sec21-15_52bbe4f2","Type":"COMMENT","Status":"applied","DurationMs":12}

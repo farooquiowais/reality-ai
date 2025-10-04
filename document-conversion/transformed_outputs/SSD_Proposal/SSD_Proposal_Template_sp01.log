@@ -1,7 +1,0 @@
-{"Id":"BMK_P_sec0-14_771bf258","Type":"DELETE_PARAGRAPH","Status":"applied","DurationMs":12}
-{"Id":"BMK_P_sec4-2_007325d8","Type":"COMMENT","Status":"applied","DurationMs":8}
-{"Id":"BMK_P_sec1-55_c32438c8","Type":"COMMENT","Status":"rejected","Reason":"Match text \u0027Future levies imposed by the Saudi Government (if any) due to changes in Laws/Regulations have not been considered.\u0027 not found for occurrence 1.","DurationMs":9}
-{"Id":"BMK_P_sec4-30_27a08926","Type":"COMMENT","Status":"rejected","Reason":"Target paragraph with bookmark not found in the document.","DurationMs":7}
-{"Id":"BMK_P_sec1-10_5e7fec22","Type":"COMMENT","Status":"rejected","Reason":"Target paragraph with bookmark not found in the document.","DurationMs":7}
-{"Id":"BMK_P_sec1-12_04215f8a","Type":"COMMENT","Status":"rejected","Reason":"Target paragraph with bookmark not found in the document.","DurationMs":7}
-{"Id":"BMK_P_sec1-5_78f1c668","Type":"COMMENT","Status":"rejected","Reason":"Target paragraph with bookmark not found in the document.","DurationMs":6}

@@ -13,7 +13,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("apply-ops")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("release")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+f5fc0eaa2e19c4e8eb310aca24030f618f731615")]
 [assembly: System.Reflection.AssemblyProductAttribute("apply-ops")]
 [assembly: System.Reflection.AssemblyTitleAttribute("apply-ops")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]
