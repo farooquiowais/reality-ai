@@ -15,11 +15,22 @@ set -euo pipefail
 #   ./run_conversion_and_validation.sh <path_to_source.docx>
 #   (Or run without arguments to auto-discover all DOCX files)
 # --------------------------------------------------------------------------------
+#!/usr/bin/env bash
+set -euo pipefail
+
+# --------------------------------------------------------------------------------
+# DOCUMENT CONVERSION & VALIDATION SCRIPT
+#
+# This script is the FIRST stage of the pipeline. Its only job is to:
+# 1. Take a source DOCX file as input.
+# 2. Run the C# conversion tool to generate the bookmarked DOCX, MD, sidecar, etc.
+# 3. Save these intermediate files into a new, timestamped folder.
+# 4. Run a 2-STAGE validation to ensure all files are consistent.
+# 5. Save all terminal output to a log file in that folder.
+# --------------------------------------------------------------------------------
 
 # --- Configuration ---
-# The C# project for document conversion
 CONVERSION_PROJ="$HOME/reality-ai/document-conversion/docx-md-bookmarks"
-# The directory where all timestamped conversion outputs will be stored
 OUTPUT_DIR="$HOME/reality-ai/document-conversion/outputs"
 
 # --- Main Processing Function ---
@@ -34,85 +45,135 @@ process_document() {
     local filename_only
     filename_only=$(basename "$docx_path")
     local basename_no_ext="${filename_only%.docx}"
-    # Replace spaces with underscores for safer filenames
     local basename_no_spaces="${basename_no_ext// /_}"
-    
-    echo "================================================================="
-    echo "==> Processing document: $filename_only"
     
     # --- Prepare Paths ---
     local timestamp
     timestamp=$(date +"%Y%m%d_%H%M%S")
-    # Create the final, versioned output directory for this run
     local versioned_out_dir="$OUTPUT_DIR/$basename_no_spaces/$timestamp"
     mkdir -p "$versioned_out_dir"
     
-    echo "    - Output will be saved in: $versioned_out_dir"
-    
-    # Define the full paths for all the output files
-    local out_md="$versioned_out_dir/${basename_no_spaces}.md"
-    local out_sidecar="$versioned_out_dir/${basename_no_spaces}.sidecar.json"
-    local out_bookmarked_docx="$versioned_out_dir/${basename_no_spaces}_with_bookmarks.docx"
-    local out_planned="$versioned_out_dir/${basename_no_spaces}.planned.json"
-    local out_actual="$versioned_out_dir/${basename_no_spaces}.actual.json"
+    local log_file="$versioned_out_dir/all_validation_logs.txt"
 
-    # --- Run Conversion ---
-    echo "==> Running conversion..."
-    (
-        cd "$CONVERSION_PROJ"
-        dotnet run --project . -- convert-md "$docx_path" "$out_md" "$out_sidecar" "$out_bookmarked_docx" "$out_planned"
-    )
+    # Wrap the entire execution in { ... } to pipe to tee
+    {
+        exec > >(tee "$log_file") 2>&1
 
-    # --- Run Extraction for Validation ---
-    echo "==> Extracting actual bookmarks for validation..."
-    (
-        cd "$CONVERSION_PROJ"
-        dotnet run --project . -- extract-bookmarks "$out_bookmarked_docx" "$out_actual"
-    )
+        echo "================================================================="
+        echo "==> Processing document: $filename_only"
+        echo "    - Output will be saved in: $versioned_out_dir"
+        echo "    - Log file will be: $log_file"
+        
+        local out_md="$versioned_out_dir/${basename_no_spaces}.md"
+        local out_sidecar="$versioned_out_dir/${basename_no_spaces}.sidecar.json"
+        local out_bookmarked_docx="$versioned_out_dir/${basename_no_spaces}_with_bookmarks.docx"
+        local out_planned="$versioned_out_dir/${basename_no_spaces}.planned.json"
+        local out_actual="$versioned_out_dir/${basename_no_spaces}.actual.json"
+        
+        local out_planned_context="$versioned_out_dir/${basename_no_spaces}.planned_context.json"
+        local out_expected_comments="$versioned_out_dir/${basename_no_spaces}.expected_comments.json"
 
-    # --- Run Validation ---
-    echo "==> Validating file consistency..."
-    (
-        # Create temporary files for comparison
-        cd "$versioned_out_dir"
-        jq -r '.Entries[].Id' ./*.planned.json | sort > planned_ids.txt
-        jq -r '.Entries[].Id' ./*.actual.json | sort > actual_ids.txt
-        jq -r '.Index | keys[]' ./*.sidecar.json | sort > sidecar_ids.txt
-        grep -oP '\[\[\K[^]]+' ./*.md | grep '^BMK_' | sort > md_ids.txt
+        # --- Run Conversion ---
+        echo "==> Running conversion..."
+        (
+            cd "$CONVERSION_PROJ"
+            dotnet run --project . -- convert-md "$docx_path" "$out_md" "$out_sidecar" "$out_bookmarked_docx" "$out_planned" "$out_planned_context"
+        )
 
-        # Define a helper for clear error messages
-        check_diff() {
-            if ! diff -q "$1" "$2" >/dev/null; then
-                echo "❌ VALIDATION FAILED: Mismatch between $1 and $2!"
-                diff --color=always "$1" "$2"
+        # --- Run Extraction for Validation ---
+        echo "==> Extracting actual bookmarks for validation..."
+        (
+            cd "$CONVERSION_PROJ"
+            dotnet run --project . -- extract-bookmarks "$out_bookmarked_docx" "$out_actual"
+        )
+
+        # --- Run Comment Extraction for Validation ---
+        echo "==> Extracting expected comments for validation..."
+        (
+            cd "$CONVERSION_PROJ"
+            dotnet run --project . -- extract-comments "$docx_path" "$out_expected_comments"
+        )
+
+
+        # --- Run Validation (Stage 1: Bookmarks) ---
+        echo "==> Validating file consistency (Stage 1: Bookmarks)..."
+        (
+            cd "$versioned_out_dir"
+            
+            if [ ! -f ./*.planned.json ] || [ ! -f ./*.actual.json ] || [ ! -f ./*.sidecar.json ] || [ ! -f ./*.md ]; then
+                echo "❌ VALIDATION FAILED: One or more output files were not created."
+                ls -l
                 exit 1
             fi
-        }
 
-        check_diff planned_ids.txt actual_ids.txt
-        check_diff planned_ids.txt sidecar_ids.txt
-        check_diff planned_ids.txt md_ids.txt
-        
-        # Also validate text content between planned and actual
-        jq -r '.Entries | sort_by(.Id) | .[].Text' ./*.planned.json > planned_texts.txt
-        jq -r '.Entries | sort_by(.Id) | .[].Text' ./*.actual.json > actual_texts.txt
-        check_diff planned_texts.txt actual_texts.txt
+            jq -r '.entries[].id' ./*.planned.json | sort > planned_ids.txt
+            jq -r '.entries[].id' ./*.actual.json | sort > actual_ids.txt
+            jq -r '.index | keys[]' ./*.sidecar.json | sort > sidecar_ids.txt
+            grep -oP '\[\[\K[^]]+' ./*.md | grep '^BMK_' | sort > md_ids.txt
 
-        rm *.txt # Clean up temp files
-    )
-    
-    echo "✅ Validation passed! All bookmarks and content match across all generated files."
-    echo "--- Finished Processing: $filename_only ---"
-    echo ""
+            check_diff() {
+                if ! diff -q "$1" "$2" >/dev/null; then
+                    echo "❌ VALIDATION FAILED: Mismatch between $1 and $2!"
+                    diff --color=always "$1" "$2"
+                    exit 1
+                fi
+            }
+
+            check_diff planned_ids.txt actual_ids.txt
+            check_diff planned_ids.txt sidecar_ids.txt
+            check_diff planned_ids.txt md_ids.txt
+            
+            jq -r '.entries | sort_by(.id) | .[].text' ./*.planned.json > planned_texts.txt
+            jq -r '.entries | sort_by(.id) | .[].text' ./*.actual.json > actual_texts.txt
+            check_diff planned_texts.txt actual_texts.txt
+
+            rm *.txt # Clean up temp files
+        )
+        echo "✅ Validation Stage 1 (Bookmarks) passed!"
+
+        # --- Run Validation (Stage 2: Comments) ---
+        echo "==> Validating file consistency (Stage 2: Comments)..."
+        (
+            cd "$versioned_out_dir"
+
+            if [ ! -f ./*.expected_comments.json ] || [ ! -f ./*.planned_context.json ]; then
+                echo "❌ VALIDATION FAILED: Comment validation files were not created."
+                ls -l
+                exit 1
+            fi
+
+            local expected_count
+            expected_count=$(jq 'length' ./*.expected_comments.json)
+
+            # +++ JQ FIX: This is a simpler, more robust query +++
+            # It maps each item in the array to the length of its .comments array,
+            # then adds those lengths together.
+            local actual_count
+            actual_count=$(jq 'map(.comments | length) | add' ./*.planned_context.json)
+            # +++ END JQ FIX +++
+
+            echo "    - Expected comments (from docx): $expected_count"
+            echo "    - Found comments (from IrBuilder): $actual_count"
+
+            if [ "$expected_count" -ne "$actual_count" ]; then
+                echo "❌ VALIDATION FAILED: Comment count mismatch!"
+                echo "    - IrBuilder found $actual_count comments, but the document contains $expected_count."
+                echo "    - This means the IrBuilder.ReconstructParagraphContext logic is buggy."
+                exit 1
+            fi
+        )
+        echo "✅ Validation Stage 2 (Comments) passed!"
+        echo "--- Finished Processing: $filename_only ---"
+        echo ""
+
+    }
 }
 
 # --- Script Entry Point ---
-# Check if arguments are provided. If so, process them.
 if [ "$#" -gt 0 ]; then
     for doc_path in "$@"; do
         process_document "$doc_path"
     done
-# If no arguments, find all .docx files in the source directory.
 else
     echo "==> No input files provided. Auto-discovering .docx files in '$HOME/reality-ai/fictional_Docs'..."
     find "$HOME/reality-ai/fictional_Docs" -type f -name "*.docx" -print0 | while IFS= read -r -d $'\0' doc_file; do
@@ -121,4 +182,3 @@ else
 fi
 
 echo "🎉 All processing complete."
-

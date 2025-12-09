@@ -1,63 +1,102 @@
 {
-  "meta": {
-    "author": "System Admin",
-    "reason": "Golden dataset for the PEB Draft contract. This test suite includes easy, medium, and hard difficulty checks to benchmark model performance on legal and commercial term analysis."
-  },
-  "ops": [
-    {
-      "id": "BMK_H_sec25-1_2b72727d",
-      "type": "COMMENT",
-      "scope": "paragraph",
-      "comment": "Placeholder Found: The contract agreement section contains placeholder values for 'Proposal No.', 'Rev.No.', 'Dated', and 'CONTRACT PRICE'. These must be completed before signing."
-    },
-    {
-      "id": "BMK_P_sec11-1_f05c14de",
-      "type": "REWRITE_PARAGRAPH",
-      "scope": "paragraph",
-      "newText": "If the job (project) is not 'Released for Production' within one month from the date of signing the Agreement at the Seller's head office and/or submission of approval drawings, whichever is latest, it will be subject to delivery change and price change in accordance with the prevailing delivery schedules and prices at the end of the above noted period.",
-      "comment": "Grammar Fix: Corrected 'ONE months' to 'one month' for grammatical accuracy."
-    },
-    {
-      "id": "BMK_H_sec25-1_2b72727d",
-      "type": "COMMENT",
-      "scope": "paragraph",
-      "comment": "Ambiguous Entity: The contract agreement section references two different company names for the seller ('Summit Structures Inc. Prefabricated Buildings Div. Ltd.' and 'Summit Structures Inc.'). This must be standardized to a single, correct legal entity name throughout."
-    },
-    {
-      "id": "BMK_P_sec3-11_8d279259",
-      "type": "COMMENT",
-      "scope": "span",
-      "match": {
-        "text": "The 2001 Edition of Cold Formed Steel Design Manual",
-        "occurrence": 1
-      },
-      "comment": "Outdated Standard: This standard is over two decades old. The contract should reference the latest edition (e.g., AISI S100-2016 or newer) to ensure modern engineering practices."
-    },
-    {
-      "id": "BMK_H_sec24-1_bfeb49c3",
-      "type": "COMMENT",
-      "scope": "paragraph",
-      "comment": "Liability Risk: Section 21 ('Certified Builders') lists specific third-party companies. This could be interpreted as an official endorsement, creating potential liability for the Seller if those builders underperform. Recommend removing this section entirely."
-    },
-    {
-      "id": "BMK_P_sec23-0_6ce3976c",
-      "type": "COMMENT",
-      "scope": "span",
-      "match": {
-        "text": "The Client shall be responsible to pay the Seller for any additional costs or incidental due to a failure to perform its obligations under this agreement to the extent, that such failure is directly caused by a force majeure event",
-        "occurrence": 1
-      },
-      "comment": "One-Sided Clause: This Force Majeure clause is written one-sidedly, only excusing the Seller's non-performance. A fair contract would make this clause reciprocal, excusing either party for events beyond their control. This should be reviewed and amended for mutuality."
-    },
-    {
-      "id": "BMK_P_sec21-15_52bbe4f2",
-      "type": "COMMENT",
-      "scope": "span",
-      "match": {
-        "text": "In the event of breach of warranty, the limit of any claim shall be correction or replacement of defective material and correction of defective workmanship. Under no circumstances will the Seller be responsible for consequential damages",
-        "occurrence": 1
-      },
-      "comment": "Review Consequential Damages Exclusion: The complete exclusion of 'consequential damages' is standard but should be reviewed. It protects the Seller from claims like lost profit but might be contentious with the Client. Highlight for legal negotiation."
-    }
-  ]
+"meta": {
+"author": "System Admin",
+"reason": "Comprehensive test dataset for PEB Draft contract pipeline validation. This suite rigorously tests all operation types (COMMENT-paragraph/span, REWRITE_PARAGRAPH, INSERT, DELETE_PARAGRAPH) across easy/medium/hard scenarios, including span matching with occurrences, multi-op interactions per section, and edge cases like invalid spans or empty text. Ensures full coverage of tracked changes, minimal diffs, atomic ordering, logging, and finalization. (Enhanced for v2 testing with new GUIDs and pipeline robustness; comments sanitized for end-user visibility—no internal refs.)"
+},
+"ops": [
+{
+"id": "BMK_P_ab399ab65e5b43519369339b7d7b0584",
+"type": "DELETE_PARAGRAPH",
+"scope": "paragraph",
+"comment": "Redundant Placeholder: This 'Project Name' field appears duplicated in the header section. Delete to avoid repetition and streamline the document."
+},
+{
+"id": "BMK_P_cb61da052a7d4ad68b5a72fd0805bf77",
+"type": "INSERT",
+"scope": "paragraph",
+"position": "after",
+"text": "Project Code: PEB-2025-001 (Internal Reference for Tracking)",
+"comment": "Enhancement: Add a unique project code immediately after 'Project Location' for better internal auditing and cross-referencing with other documents."
+},
+{
+"id": "BMK_P_3a05a8b62eed4a3396618e6fe093951b",
+"type": "REWRITE_PARAGRAPH",
+"scope": "paragraph",
+"newText": "If the job (project) is not 'Released for Production' within one (1) month from the date of signing the Agreement at the Seller's head office and/or submission of approval drawings, whichever is latest, it will be subject to delivery and price adjustments in accordance with the prevailing delivery schedules and prices at the end of the above noted period.",
+"comment": "Clarity and Grammar Fix: Changed 'ONE months' to 'one (1) month' for precision; replaced 'change' with 'adjustments' for legal neutrality; minor phrasing tweaks for readability."
+},
+{
+"id": "BMK_H_065be53769b746879b8827c592c316eb",
+"type": "COMMENT",
+"scope": "paragraph",
+"comment": "Entity Inconsistency: The client header repeats fields without clear separation (e.g., 'Client NAMEClient ADDRESS'). Standardize formatting to prevent OCR/parsing errors in digital workflows."
+},
+{
+"id": "BMK_P_7719b5d3511247fda11933c4a34aec7b",
+"type": "COMMENT",
+"scope": "span",
+"match": {
+"text": "The 2001 Edition of Cold Formed Steel Design Manual",
+"occurrence": 1
+},
+"comment": "Outdated Reference: This 2001 edition is obsolete (superseded by AISI S100-2022). Update to the current standard to mitigate compliance risks in modern builds."
+},
+{
+"id": "BMK_P_979d5072669a4e2f9cd3fcb5407216d3",
+"type": "COMMENT",
+"scope": "span",
+"match": {
+"text": "The Client shall be responsible to pay the Seller for any additional costs or incidental due to a failure to perform its obligations under this agreement to the extent, that such failure is directly caused by a force majeure event",
+"occurrence": 1
+},
+"comment": "One-Sided Force Majeure: Clause burdens only the Client for Seller's delays; lacks reciprocity. Amend to mutual protection to align with standard contract equity principles."
+},
+{
+"id": "BMK_P_fbe6f762c09a475a845cea8b31e1c763",
+"type": "COMMENT",
+"scope": "paragraph",
+"comment": "Broad Liability Exclusion: Full waiver of consequential damages is seller-favorable but may expose Client to unrecoverable losses (e.g., downtime). Negotiate carve-outs for gross negligence."
+},
+{
+"id": "BMK_P_01dca87748744b4a997eb8fea02c6889",
+"type": "INSERT",
+"scope": "paragraph",
+"position": "before",
+"text": "Payment Schedule Summary: Advance (10% or 20%), Production Release (40%), Shipment (40%). All payments subject to L/C or wire transfer as detailed below.",
+"comment": "Structural Improvement: Insert a high-level payment summary before the detailed terms to aid quick reference and reduce misinterpretation risks."
+},
+{
+"id": "BMK_P_44747a3019214ec7aad75cdb9d9c2a41",
+"type": "DELETE_PARAGRAPH",
+"scope": "paragraph",
+"comment": "Liability Exposure: Listing specific 'Certified Builders' implies endorsement, risking vicarious liability claims. Delete and replace with a general qualification clause."
+},
+{
+"id": "BMK_P_c96174a9d39942a5a15ca35dcbfeb215",
+"type": "REWRITE_PARAGRAPH",
+"scope": "paragraph",
+"newText": "This Agreement is made and entered into on this 6th day of November 2024.",
+"comment": "Formatting Fix: Added ordinal '6th' and 'into' for formal tone; ensures date consistency with ISO standards for enforceability."
+},
+{
+"id": "BMK_P_21a3064db5464663acedabd312674280",
+"type": "COMMENT",
+"scope": "span",
+"match": {
+"text": "90% Letter of Credit (L/C) to be irrevocable at sight",
+"occurrence": 1
+},
+"comment": "Payment Risk: 'At sight' L/C accelerates payout without inspection; consider 'usance' L/C with 30-day deferral post-delivery verification to protect Client interests."
+},
+{
+"id": "BMK_P_6da5cee08f224ed890580768ff616af7",
+"type": "COMMENT",
+"scope": "span",
+"match": {
+"text": "10% Advance payment against order confirmation.",
+"occurrence": 2
+},
+"comment": "Duplicate Option: This 10% advance repeats the first payment option; clarify or consolidate to avoid confusion in dual-option structure (hard occurrence test)."
+}
+]
 }

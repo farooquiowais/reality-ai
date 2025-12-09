@@ -1,0 +1,5 @@
+{
+  "name": "reality-ai-mcp",
+  "description": "MCP Server for Reality AI Document Processing Pipeline",
+  "requestFramePermissions": []
+}

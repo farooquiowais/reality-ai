@@ -5,6 +5,7 @@ using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Wordprocessing;
 using System.Diagnostics;
+using System.Text; // +++ ADD THIS +++
 
 namespace ApplyOps;
 
@@ -29,6 +30,24 @@ public class DocxEditor
         _commentIdCounter = GetMaxExistingCommentId() + 1;
     }
 
+    // +++ NEW HELPER +++
+    // This logic is an EXACT COPY of the ParaText method from IrBuilder.cs.
+    // This ensures that the text we search in is IDENTICAL to the text
+    // the AI saw when it generated the ops.json. This fixes the span match bug.
+    private string GetParagraphTextForMatching(Paragraph p)
+    {
+        var sb = new StringBuilder();
+        foreach (var t in p.Descendants<Text>())
+        {
+            // Do not include text that is marked for deletion
+            if (t.Ancestors<DeletedRun>().Any() || t.Ancestors<DeletedText>().Any())
+                continue;
+            sb.Append(t.Text);
+        }
+        return sb.ToString();
+    }
+    // +++ END NEW HELPER +++
+
     public void ApplyOperations()
     {
         var invalidOps = _ops.Ops.Where(op => !_index.ContainsKey(op.Id)).ToList();
@@ -50,6 +69,9 @@ public class DocxEditor
     {
         var stopwatch = Stopwatch.StartNew();
         var logEntry = new LogEntry { Id = op.Id, Type = op.Type };
+
+        // +++ LOGGING FIX (from previous step) +++
+        logEntry.ResolvedTarget = _index[op.Id];
 
         var p = GetParagraphByBookmark(op.Id);
         if (p == null)
@@ -114,6 +136,7 @@ public class DocxEditor
         return true;
     }
 
+    // +++ STYLE-FLATTENING BUG FIX (from previous step) +++
     private bool RewriteParagraph(Operation op, Paragraph p, LogEntry logEntry)
     {
         if (string.IsNullOrEmpty(op.NewText))
@@ -123,29 +146,42 @@ public class DocxEditor
             return false;
         }
 
-        var paraProps = p.ParagraphProperties?.CloneNode(true) as ParagraphProperties;
         var runProps = p.Elements<Run>().FirstOrDefault()?.RunProperties?.CloneNode(true) as RunProperties;
-        var diff = InlineDiffBuilder.Instance.BuildDiffModel(p.InnerText, op.NewText);
-        logEntry.DiffStats = new { Inserted = diff.Lines.Count(l => l.Type == ChangeType.Inserted), Deleted = diff.Lines.Count(l => l.Type == ChangeType.Deleted) };
-
-        p.RemoveAllChildren();
-        if (paraProps != null) p.Append(paraProps);
-
-        foreach (var line in diff.Lines)
-        {
-            var run = new Run(new Text(line.Text) { Space = SpaceProcessingModeValues.Preserve });
-            if (runProps != null) run.PrependChild(runProps.CloneNode(true));
-            OpenXmlElement element = line.Type switch {
-                ChangeType.Inserted => new InsertedRun(run) { Author = _ops.Meta?.Author, Date = DateTime.UtcNow },
-                ChangeType.Deleted => new DeletedRun(run) { Author = _ops.Meta?.Author, Date = DateTime.UtcNow },
-                _ => run
-            };
-            p.Append(element);
-        }
+        var childrenToMove = p.Elements().Where(e => !(e is ParagraphProperties)).ToList();
         
-        if (!string.IsNullOrEmpty(op.Comment)) AddCommentToElement(p, op.Comment);
+        foreach (var child in childrenToMove)
+        {
+            child.Remove();
+            var deletedRun = new DeletedRun(child.CloneNode(true)) 
+            { 
+                Author = _ops.Meta?.Author, 
+                Date = DateTime.UtcNow 
+            };
+            p.Append(deletedRun);
+        }
+
+        var newRun = new Run(new Text(op.NewText) { Space = SpaceProcessingModeValues.Preserve });
+        if (runProps != null)
+        {
+            newRun.PrependChild(runProps.CloneNode(true));
+        }
+
+        var insertedRun = new InsertedRun(newRun)
+        {
+            Author = _ops.Meta?.Author,
+            Date = DateTime.UtcNow
+        };
+        p.Append(insertedRun);
+
+        if (!string.IsNullOrEmpty(op.Comment))
+        {
+            AddCommentToElement(p, op.Comment);
+        }
+
+        logEntry.DiffStats = null; 
         return true;
     }
+    // +++ END STYLE-FLATTENING BUG FIX +++
 
     private bool CommentOnParagraph(Operation op, Paragraph p, LogEntry logEntry)
     {
@@ -165,10 +201,13 @@ public class DocxEditor
         return true;
     }
     
-    // --- NEW, ROBUST SPAN COMMENTING LOGIC ---
     private bool ApplySpanComment(Paragraph p, Match match, string commentText, LogEntry logEntry)
     {
-        string paragraphText = p.InnerText;
+        // +++ SPAN MATCH BUG FIX +++
+        // We no longer use p.InnerText. We use our new "smart" helper.
+        string paragraphText = GetParagraphTextForMatching(p);
+        // +++ END BUG FIX +++
+
         int startIndex = -1;
         for (int i = 0; i < match.Occurrence; i++)
         {
@@ -181,7 +220,13 @@ public class DocxEditor
         }
         int endIndex = startIndex + match.Text.Length;
 
-        var textNodes = p.Descendants<Text>().ToList();
+        // +++ SPAN MATCH BUG FIX +++
+        // We must filter our text nodes the same way our text getter does
+        var textNodes = p.Descendants<Text>()
+            .Where(t => !t.Ancestors<DeletedRun>().Any() && !t.Ancestors<DeletedText>().Any())
+            .ToList();
+        // +++ END BUG FIX +++
+            
         int charCount = 0;
         Text? startNode = null;
         Text? endNode = null;
@@ -211,18 +256,20 @@ public class DocxEditor
             return false;
         }
 
-        // Split runs if necessary
         var endRun = SplitRun(endNode, relativeEndIndex);
         var startRun = SplitRun(startNode, relativeStartIndex);
 
-        // Collect all runs in the range
         List<Run> runsInRange = new List<Run>();
         OpenXmlElement? current = startRun;
         while (current != null && current != endRun.NextSibling())
         {
             if (current is Run run)
             {
-                runsInRange.Add(run);
+                // We only want to add runs that are not part of a deletion
+                if (!run.Ancestors<DeletedRun>().Any())
+                {
+                    runsInRange.Add(run);
+                }
             }
             current = current.NextSibling();
         }
@@ -240,6 +287,13 @@ public class DocxEditor
             AddCommentToPart(commentId, commentText);
             return true;
         }
+        
+        // This can happen if the matched text was inside a deleted run
+        if (!runsInRange.Any())
+        {
+            logEntry.Reason = "Match text was found, but it exists inside a deleted run and cannot be commented on.";
+            return false;
+        }
 
         return false;
     }
@@ -253,8 +307,11 @@ public class DocxEditor
         var secondPartText = textNode.Text.Substring(splitIndex);
         textNode.Text = textNode.Text.Remove(splitIndex);
 
-        var newRun = (Run)parentRun.CloneNode(false);
+        // +++ SPAN COMMENT STYLING BUG FIX (from previous step) +++
+        var newRun = (Run)parentRun.CloneNode(true);
+        newRun.RemoveAllChildren<Text>();
         newRun.Append(new Text(secondPartText) { Space = SpaceProcessingModeValues.Preserve });
+        
         parentRun.InsertAfterSelf(newRun);
         return newRun;
     }
@@ -318,4 +375,3 @@ public class DocxEditor
             .Max();
     }
 }
-

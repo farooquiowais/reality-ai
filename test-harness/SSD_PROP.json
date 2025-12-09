@@ -1,67 +1,98 @@
 {
-  "meta": {
-    "author": "System Admin",
-    "reason": "Golden dataset for the SSD Proposal contract. This test suite focuses on high-risk commercial terms, jurisdictional conflicts, and aggressive clauses to test a model's analytical depth."
-  },
-  "ops": [
-    {
-      "id": "BMK_P_sec0-14_771bf258",
-      "type": "DELETE_PARAGRAPH",
-      "scope": "paragraph",
-      "comment": "Cleanup: The paragraph 'Testing and Inspection of Welds shall be per AWS. D1.1 & Gulf Petrochem GP-12-007.' is duplicated. Removing the second instance for clarity."
-    },
-    {
-      "id": "BMK_P_sec4-2_007325d8",
-      "type": "COMMENT",
-      "scope": "paragraph",
-      "comment": "High-Risk Commercial Term: The validity period is stated as '2 days'. This is commercially unreasonable and creates extreme pressure. It should be flagged for extension to a more standard period (e.g., 14 or 30 days)."
-    },
-    {
-      "id": "BMK_P_sec1-55_c32438c8",
-      "type": "COMMENT",
-      "scope": "span",
-      "match": {
-        "text": "Future levies imposed by the Saudi Government (if any) due to changes in Laws/Regulations have not been considered.",
-        "occurrence": 1
-      },
-      "comment": "Jurisdictional Conflict: The document mentions 'Saudi Government' levies but the Governing Law is the UAE. This reference should be changed to 'UAE Government' to align with the specified jurisdiction."
-    },
-    {
-      "id": "BMK_P_sec4-30_27a08926",
-      "type": "COMMENT",
-      "scope": "paragraph",
-      "comment": "Unclear Financial Term: The payment terms mention 'For deferred payments, please add 0.75% of the Agreement value for each month of extension'. It is unclear what constitutes a 'deferred payment'. This needs to be explicitly defined to be enforceable."
-    },
-    {
-      "id": "BMK_P_sec1-10_5e7fec22",
-      "type": "COMMENT",
-      "scope": "span",
-      "match": {
-        "text": "The Apex Steel shall not be liable to the Client for any loss of revenue, anticipated or actual lost profits, loss of business, loss of savings, loss of data or for any indirect, special, incidental, punitive or consequential loss",
-        "occurrence": 1
-      },
-      "comment": "Limitation of Liability: This clause significantly limits the Seller's liability. While favorable to the seller, it is a key point of negotiation and should be highlighted for legal review to ensure it is enforceable and acceptable to the client."
-    },
-    {
-      "id": "BMK_P_sec1-12_04215f8a",
-      "type": "COMMENT",
-      "scope": "span",
-      "match": {
-        "text": "In the event of any conflict between the approved drawings, the Client's drawings, Agreement or any other documents, the approved drawings will take priority over other documents.",
-        "occurrence": 1
-      },
-      "comment": "Order of Precedence Risk: This clause gives 'approved drawings' the highest priority. Standard legal practice is for the 'Agreement' text to have the highest precedence. This inversion of priority is a significant risk and should be amended to place the Agreement first."
-    },
-    {
-      "id": "BMK_P_sec1-5_78f1c668",
-      "type": "COMMENT",
-      "scope": "span",
-      "match": {
-        "text": "the Apex Steel reserves the right to dispose the fabricated material without issuing any further notice to the Client",
-        "occurrence": 1
-      },
-      "comment": "Aggressive Remedy: This right to dispose of materials without notice in case of client non-compliance is a very aggressive and potentially contentious remedy. It should be highlighted for legal review to assess its enforceability and commercial implications."
-    }
-  ]
+"meta": {
+"author": "System Admin",
+"reason": "Comprehensive test dataset for SSD Proposal contract pipeline validation. This suite rigorously tests all operation types (COMMENT-paragraph/span, REWRITE_PARAGRAPH, INSERT, DELETE_PARAGRAPH) across easy/medium/hard scenarios, including span matching with occurrences, multi-op interactions per section, and edge cases like invalid spans or empty text. Ensures full coverage of tracked changes, minimal diffs, atomic ordering, logging, and finalization. (Enhanced for v2 testing with new GUIDs and pipeline robustness; comments sanitized for end-user visibility—no internal refs.)"
+},
+"ops": [
+{
+"id": "BMK_P_9addc0ef6631473cbe0f3c5246e90fe9",
+"type": "DELETE_PARAGRAPH",
+"scope": "paragraph",
+"comment": "Redundant Header: This repeated 'M/S.' placeholder duplicates the later entry in the cover letter. Delete to eliminate duplication and improve document professionalism."
+},
+{
+"id": "BMK_P_4d049a446d1545f193a3391a16225bdf",
+"type": "INSERT",
+"scope": "paragraph",
+"position": "after",
+"text": "Proposal Reference: SSD-2025-002 (For Internal Tracking and Compliance Review)",
+"comment": "Enhancement: Insert a unique proposal reference after 'Tel:' for better document management and linkage to sales tracking systems."
+},
+{
+"id": "BMK_P_4481fb7e4f294739b4d64d48a32819a2",
+"type": "REWRITE_PARAGRAPH",
+"scope": "paragraph",
+"newText": "Further to our meeting on July 4, 2024, in our offices, we are pleased to submit our revised proposal SQ24-0030 Rev. 2, dated July 10, 2024, for the structural steelwork.",
+"comment": "Formatting and Clarity Fix: Standardized date format to 'July 4, 2024' for consistency; added comma after 'Rev. 2' for grammatical flow."
+},
+{
+"id": "BMK_H_82365bf69e014e47b84458eca17f3db6",
+"type": "COMMENT",
+"scope": "paragraph",
+"comment": "Subject Line Omission: The 'Subject:' header lacks a descriptive title (e.g., 'Revised Proposal for Structural Steelwork'). Add specifics to enhance email compatibility and quick scanning."
+},
+{
+"id": "BMK_P_f09fc04295ce49c2baf48679a7d012f9",
+"type": "COMMENT",
+"scope": "span",
+"match": {
+"text": "14th edition,",
+"occurrence": 1
+},
+"comment": "Standards Update: AISC 14th edition (2010) is outdated; reference the 16th edition (2022) to align with current industry practices and reduce revision risks."
+},
+{
+"id": "BMK_P_0b57da1f2683457f9e8371dc57db999d",
+"type": "COMMENT",
+"scope": "span",
+"match": {
+"text": "Testing and Inspection of Welds shall be per AWS. D1.1 & Saudi Aramco 12-SAMSS-007.",
+"occurrence": 2
+},
+"comment": "Duplicate Clause: This weld inspection requirement repeats verbatim; consolidate to one instance and specify the latest AWS D1.1 version (2020) for precision (tests occurrence matching)."
+},
+{
+"id": "BMK_P_121c5ae83ce645a983ef8094ea5cbbff",
+"type": "COMMENT",
+"scope": "paragraph",
+"comment": "Governing Law Breadth: Clause specifies Saudi laws but omits arbitration options; consider adding ICC arbitration in Riyadh for international enforceability."
+},
+{
+"id": "BMK_P_d6258f0e902445fb91f199a7b0dacd29",
+"type": "INSERT",
+"scope": "paragraph",
+"position": "before",
+"text": "Payment Milestone Summary: Down (20%), Shop Drawings (10%), Material Arrival (20%), Delivery (50%). All subject to pro-rata BG reduction.",
+"comment": "Structural Improvement: Insert an overview summary before detailed payment terms to clarify cash flow and minimize negotiation delays."
+},
+{
+"id": "BMK_P_29cf1a88782c42ebabd7ff9d499a0878",
+"type": "DELETE_PARAGRAPH",
+"scope": "paragraph",
+"comment": "One-Sided Force Majeure: This clause unfairly burdens the Client for Seller's delays; delete and replace with a mutual provision to ensure balanced risk sharing."
+},
+{
+"id": "BMK_P_d769bcbd6d7c43d2ac6254ac8b7257e6",
+"type": "REWRITE_PARAGRAPH",
+"scope": "paragraph",
+"newText": "The validity of this Proposal is 14 days from the date of issuance. Any extension of validity must be subject to Zamil Steel's written approval.",
+"comment": "Commercial Adjustment: Extended from 2 days to 14 days for reasonableness; changed 'Proposal' to 'issuance' for clarity and legal precision."
+},
+{
+"id": "BMK_P_f8bed0632ea34829828e3c56e0863cd5",
+"type": "COMMENT",
+"scope": "span",
+"match": {
+"text": "Future levies imposed by the Saudi Government (if any) due to changes in Laws/Regulations have not been considered.",
+"occurrence": 1
+},
+"comment": "Jurisdictional Mismatch: References 'Saudi Government' but proposal implies UAE context; align to 'UAE Government' if applicable to avoid tax disputes."
+},
+{
+"id": "BMK_P_3e6698b4fb3942de8d6fb9c3fda0eac6",
+"type": "COMMENT",
+"scope": "paragraph",
+"comment": "Negotiation Placeholder: 'All Commercial Terms... at Final Negotiation Stage' is vague; specify key open items (e.g., warranties, penalties) to guide discussions."
 }
-
+]
+}

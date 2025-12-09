@@ -17,7 +17,8 @@ namespace ClippitDocTool.Pipeline
         private static readonly JsonSerializerOptions JsonOpts = new()
         {
             WriteIndented = true,
-            DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull
+            DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
+            PropertyNamingPolicy = JsonNamingPolicy.CamelCase
         };
 
         public static void ExportToMarkdownAndSidecar(
@@ -25,30 +26,28 @@ namespace ClippitDocTool.Pipeline
             string outMarkdownPath,
             string outSidecarPath,
             string outBookmarkedDocxPath,
-            string outPlannedPath)
+            string outPlannedPath,
+            string outPlannedContextPath // This is the 5th output path
+            )
         {
-            // Build IR + insert bookmarks into a COPY of the DOCX
-            var (document, sidecar, planned) = IrBuilder.Build(docxPath, outBookmarkedDocxPath);
+            var (document, sidecar, planned, allContexts) = IrBuilder.Build(docxPath, outBookmarkedDocxPath);
 
-            // Render compact Markdown
             var md = MarkdownRenderer.RenderCompact(document);
 
-            // Ensure output directories
             EnsureParentDir(outMarkdownPath);
             EnsureParentDir(outSidecarPath);
             EnsureParentDir(outBookmarkedDocxPath);
             EnsureParentDir(outPlannedPath);
+            EnsureParentDir(outPlannedContextPath); 
 
-            // Write outputs
             File.WriteAllText(outMarkdownPath, md);
-
-            // Keep the original SidecarIndex wrapper: { "Index": { ... } }
             File.WriteAllText(outSidecarPath, JsonSerializer.Serialize(sidecar, JsonOpts));
-
             File.WriteAllText(outPlannedPath, JsonSerializer.Serialize(planned, JsonOpts));
+            
+            // Write the planned context file for comment validation
+            File.WriteAllText(outPlannedContextPath, JsonSerializer.Serialize(allContexts, JsonOpts));
         }
 
-        // Extract "actual" bookmarks from a DOCX (robust text capture)
         public static void ExtractBookmarks(string docxPath, string outActualPath)
         {
             using var doc = WordprocessingDocument.Open(docxPath, false);
@@ -56,7 +55,6 @@ namespace ClippitDocTool.Pipeline
 
             var actualBookmarks = new List<BookmarkEntry>();
 
-            // Only our bookmarks (prefixed with BMK_)
             var starts = body.Descendants<BookmarkStart>()
                 .Where(s => s.Name?.Value is string n && n.StartsWith("BMK_", StringComparison.Ordinal))
                 .ToList();
@@ -73,16 +71,10 @@ namespace ClippitDocTool.Pipeline
 
                 if (start.Parent is Paragraph par)
                 {
-                    // Our builder inserts start at paragraph begin and end at paragraph end,
-                    // so the full paragraph text equals the bookmark text.
-                    var sb = new StringBuilder();
-                    foreach (var t in par.Descendants<Text>())
-                        sb.Append(t.Text);
-                    text = IrBuilder.CanonText(sb.ToString());
+                    text = IrBuilder.CanonText(IrBuilder.ParaText(par));
                 }
                 else
                 {
-                    // Fallback: collect all Text nodes between start and end, regardless of container
                     var sb = new StringBuilder();
                     bool collecting = false;
 
@@ -98,18 +90,75 @@ namespace ClippitDocTool.Pipeline
                         if (collecting)
                         {
                             foreach (var t in elem.Descendants<Text>())
+                            {
+                                if (t.Ancestors<DeletedRun>().Any() || t.Ancestors<DeletedText>().Any())
+                                    continue;
                                 sb.Append(t.Text);
+                            }
                         }
                     }
-
                     text = IrBuilder.CanonText(sb.ToString());
                 }
-
                 actualBookmarks.Add(new BookmarkEntry(start.Name!.Value!, text));
             }
 
             EnsureParentDir(outActualPath);
             File.WriteAllText(outActualPath, JsonSerializer.Serialize(new BookmarkList(actualBookmarks), JsonOpts));
+        }
+
+        public static void ExportAllComments(string docxPath, string outExpectedCommentsPath)
+        {
+            using var doc = WordprocessingDocument.Open(docxPath, false);
+            var mainPart = doc.MainDocumentPart;
+            
+            // +++ THIS IS THE FIX +++
+            // Changed 'mainMainDocumentPart' to 'mainPart'
+            if (mainPart == null || mainPart.Document?.Body == null)
+            {
+                File.WriteAllText(outExpectedCommentsPath, "[]");
+                return;
+            }
+            // +++ END FIX +++
+
+            var allCommentsMap = IrBuilder.LoadComments(mainPart);
+            if (!allCommentsMap.Any())
+            {
+                File.WriteAllText(outExpectedCommentsPath, "[]");
+                return;
+            }
+
+            var visibleCommentIds = new HashSet<string>();
+            
+            // This logic *mirrors* IrBuilder.Build
+            var allParagraphs = mainPart.Document.Body.Descendants<Paragraph>().ToList();
+
+            foreach (var p in allParagraphs)
+            {
+                // *Skip* any paragraph inside a table
+                if (p.Ancestors<Table>().Any())
+                {
+                    continue;
+                }
+                
+                foreach (var element in p.Descendants<OpenXmlElement>())
+                {
+                    if (element is CommentRangeStart cS && cS.Id?.Value != null)
+                    {
+                        visibleCommentIds.Add(cS.Id.Value);
+                    }
+                    else if (element is CommentReference cR && cR.Id?.Value != null)
+                    {
+                        visibleCommentIds.Add(cR.Id.Value);
+                    }
+                }
+            }
+
+            var visibleComments = allCommentsMap.Values
+                .Where(comment => visibleCommentIds.Contains(comment.CommentId))
+                .ToList();
+                
+            EnsureParentDir(outExpectedCommentsPath);
+            File.WriteAllText(outExpectedCommentsPath, JsonSerializer.Serialize(visibleComments, JsonOpts));
         }
 
         private static void EnsureParentDir(string path)
@@ -120,4 +169,3 @@ namespace ClippitDocTool.Pipeline
         }
     }
 }
-

@@ -1,3 +1,4 @@
+using System;
 using System.CommandLine;
 using System.Diagnostics;
 using ApplyOps;
@@ -84,7 +85,13 @@ rootCommand.SetHandler((context) =>
         {
             var editor = new DocxEditor(doc, sidecar, ops, logger);
             editor.ApplyOperations();
-        }
+
+            // +++ THIS IS THE FIX +++
+            // This runs *after* all edits are done, but *before* saving.
+            // It fixes all Boolean, Integer, and duplicate/missing ID errors.
+            Console.WriteLine("Applying final MS Word compliance sanitization...");
+            DocxSanitizer.Sanitize(doc);
+        } // The document is saved here when the 'using' block ends
 
         // --- Finalize Document (Optional) ---
         if (!string.IsNullOrEmpty(finalizeAction))
@@ -117,4 +124,3 @@ rootCommand.SetHandler((context) =>
 });
 
 return await rootCommand.InvokeAsync(args);
-

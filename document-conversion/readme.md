@@ -15,7 +15,7 @@ This process is designed to be **stable and verifiable**, ensuring that we can a
 
 This diagram shows the complete flow for *this stage*, from a single source document to the validated set of output artifacts. The main script (run\_docx\_md\_validation.sh) performs two distinct steps internally.
 
-                              \+-----------------------------+  
+                               \+-----------------------------+  
                                |   Source.docx (Original)    |  
                                \+-----------------------------+  
                                              |  
@@ -54,7 +54,7 @@ The convert-md and extract-bookmarks commands generate a set of files. Each has 
 | File | Purpose | Used By |
 | :---- | :---- | :---- |
 | **\_with\_bookmarks.docx** | A **copy** of the original .docx, but with our stable, unique bookmark IDs (BMK\_...) invisibly injected at the start and end of every paragraph and heading. | **Next Pipeline Stage** (content-insersion) |
-| **.sidecar.json** | A JSON dictionary that acts as a **map**. It links every bookmarkId to its structural location in the document. | **Next Pipeline Stage** (content-insersion) |
+| **.sidecar.json** | A JSON dictionary that acts as a **map** and **validation manifest**. It links every bookmarkId to its structural location. | **Next Pipeline Stage** (content-insersion) |
 | **.md** | A simplified **Markdown version** of the document. Each paragraph is prefixed with its \[\[bookmarkId\]\]. | **AI / LLM** (For analysis and generating edits) |
 | **.planned.json** | A JSON list of all bookmarks the IrBuilder *intended* to create. This is a validation file. | **This Script** (For validation) |
 | **.actual.json** | A JSON list of all bookmarks *actually* extracted from the final \_with\_bookmarks.docx. | **This Script** (For validation) |
@@ -63,7 +63,12 @@ The convert-md and extract-bookmarks commands generate a set of files. Each has 
 
 #### **\[filename\].sidecar.json**
 
-This file is the **"map"**. It tells the next pipeline stage where to find a specific bookmark ID inside the .docx structure.
+This file is the **"map"** or **"blueprint"** for the *next* pipeline stage (content-insersion). It serves two critical functions:
+
+1. **Fail-Fast Validation (Most Important):** Before the apply-ops tool tries to search the complex .docx file, it *first* checks if the id from an operation (e.g., from an ops.json file) exists as a key in the sidecar.json.  
+   * **If the ID is NOT in the sidecar:** The operation is **immediately rejected**. This is an extremely fast, low-cost way to prevent the system from wasting time searching the entire DOCX for a bookmark that doesn't exist (perhaps because the ops.json is from an older version of the document).  
+   * **If the ID is in the sidecar:** The tool knows it's a valid ID and proceeds to find it in the .docx.  
+2. **Structural Map:** It provides the logical location (SectionIndex, ParagraphIndex) for every ID. This allows the apply-ops tool to intelligently sort operations (e.g., perform deletes before inserts in the same section) to prevent errors.
 
 **Example:**
 
@@ -82,18 +87,18 @@ This file is the **"map"**. It tells the next pipeline stage where to find a spe
   }  
 }
 
-* BMK\_...: The unique Bookmark ID.  
+* BMK\_...: The unique Bookmark ID (the "key").  
 * Kind: "paragraph" or "heading".  
 * SectionIndex: The document section (based on headings).  
 * ParagraphIndex: The paragraph number within that section.
 
 #### **\[filename\].planned.json & \[filename\].actual.json**
 
-These two files are simple **"lists"** used *only* for validation. They both have the exact same format.
+These two files are simple **"lists"** used *only* for validation *within this stage*. They both have the exact same format.
 
 * .planned.json is what the IrBuilder *intended* to create.  
 * .actual.json is what the Exporter *actually read back* from the .docx.  
-* The validation script checks that these two files are identical, proving the conversion was successful.
+* The run\_docx\_md\_validation.sh script checks that these two files are identical, proving the conversion was successful.
 
 **Example:**
 
@@ -113,7 +118,7 @@ These two files are simple **"lists"** used *only* for validation. They both hav
 * Id: The unique Bookmark ID.  
 * Text: The canonical (cleaned-up) text of that paragraph.
 
-## **Note: You'll also see JSON files in the test-harness/ folder (like PEB\_DRAFT.json). Those are different\! They define the *operations* for the AI and are used as *inputs* for the next pipeline stage, content-insersion. We'll cover them in that section's documentation.**
+## **Note: You'll also see JSON files in the test-harness/ folder (like PEB\_DRAFT.json). Those are different\! They define the *operations* for the AI and are used as *inputs* for the next pipeline stage, content-insertion. We'll cover them in that section's documentation.**
 
 ## **4\. Design Decision: The Bookmark ID Approach**
 
@@ -151,20 +156,18 @@ We solved this by creating a **stable, high-level anchor** for every piece of co
 3. **Usage (The "Aha\!" Moment):**  
    * AI Side: The AI only sees the clean .md file with the high-level ID:  
      \[\[BMK\_P\_sec0-1\_0260982f2b7d48ee\]\] Design of connections.  
-   * **AI Output:** When the AI suggests an edit, it references this stable ID:
+   * **AI Output:** When the AI suggests an edit, it references this stable ID:  
+     {  
+       "id": "BMK\_P\_sec11-1\_f05c14de",  
+       "type": "REWRITE\_PARAGRAPH",  
+       "newText": "...",  
+       "comment": "Grammar Fix..."  
+     }
 
-{  
-  "id": "BMK\_P\_sec11-1\_f05c14de",  
-  "type": "REWRITE\_PARAGRAPH",  
-  "newText": "...",  
-  "comment": "Grammar Fix..."  
-}
-
-*   
-  * **Insertion Side (Next Stage):** The next pipeline stage doesn't do *any* text searching or fragile ID tracking. It simply:  
-    1. Takes the id: "BMK\_P\_sec11-1\_f05c14de".  
-    2. Finds the \<w:bookmarkStart\> tag in the \_with\_bookmarks.docx with that *exact name*.  
-    3. Applies the operation (rewrite, delete, comment) to the paragraph associated with that bookmark.
+   * **Insertion Side (Next Stage):** The next pipeline stage doesn't do *any* text searching or fragile ID tracking. It follows a safe process:  
+     1. **Validate:** Take the id ("BMK\_P\_sec11-1...") and check if it exists in the sidecar.json. If not, reject it.  
+     2. **Locate:** *Now* it finds the \<w:bookmarkStart\> tag in the \_with\_bookmarks.docx with that *exact name*.  
+     3. **Apply:** It applies the operation (rewrite, delete, comment) to the paragraph associated with that bookmark.
 
 **This approach is robust.** It doesn't care about formatting, document reflows, or Word's internal XML changes. It links an abstract AI suggestion directly to a stable, high-level anchor in the document, which is the key to the entire system's reliability.
 

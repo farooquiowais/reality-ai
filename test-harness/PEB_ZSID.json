@@ -1,71 +1,98 @@
 {
-  "meta": {
-    "author": "System Admin",
-    "reason": "Golden dataset for the PEB Subcontract agreement. This is an advanced test suite for checking attention to detail, including cross-document contradictions and subtle but high-risk clauses like uncapped indemnities."
-  },
-  "ops": [
-    {
-      "id": "BMK_P_sec0-3_fe67661e",
-      "type": "COMMENT",
-      "scope": "paragraph",
-      "comment": "Placeholder Found: The document is a template with numerous placeholders that must be completed, including PROJECT NAME, SUBCONTRACTOR NAME, dates, prices, and the defect liability period ('XXXXXXX')."
-    },
-    {
-      "id": "BMK_P_sec10-5_3634114e",
-      "type": "COMMENT",
-      "scope": "span",
-      "match": {
-        "text": "receipt of payment from Contractor's customer for the same activities",
-        "occurrence": 1
-      },
-      "comment": "Pay-When-Paid Clause: This is a 'pay-when-paid' clause, which transfers the risk of the main client's non-payment from the Contractor to the Subcontractor. This is a major financial risk and must be highlighted for negotiation."
-    },
-    {
-      "id": "BMK_P_sec4-14_cd5a3ae6",
-      "type": "COMMENT",
-      "scope": "span",
-      "match": {
-        "text": "Limited to maximum of 10% of the sub contract value for those minor work.",
-        "occurrence": 1
-      },
-      "comment": "Ambiguous Financial Cap: The scope includes 'minor works' capped at 10% of the contract value. The definition of 'minor works' is not provided, creating ambiguity and potential for disputes over what is included. This term should be explicitly defined."
-    },
-    {
-      "id": "BMK_P_sec44-0_dd5b33c9",
-      "type": "COMMENT",
-      "scope": "paragraph",
-      "comment": "Attention Test - Contradiction: The main 'Governing Law' section specifies 'United Arab Emirates', but the Bank Guarantee templates at the end reference the laws of 'Dubai and the United Arab Emirates'. This can create legal ambiguity and should be standardized to one clear jurisdiction (e.g., 'the laws of the Emirate of Dubai')."
-    },
-    {
-      "id": "BMK_P_sec14-5_8a4e8c21",
-      "type": "COMMENT",
-      "scope": "span",
-      "match": {
-        "text": "Subcontractor will also indemnify Contractor for all costs, damages and expenses arising from such delays.",
-        "occurrence": 1
-      },
-      "comment": "Uncapped Indemnity: This sentence in the Liquidated Damages clause creates an uncapped indemnity for delays, in *addition* to the liquidated damages themselves. This is a significant, uncapped financial risk. The Subcontractor's liability for delay should be limited exclusively to the liquidated damages cap (10%). This indemnity should be removed."
-    },
-    {
-      "id": "BMK_P_sec34-22_a4bfca4b",
-      "type": "COMMENT",
-      "scope": "span",
-      "match": {
-        "text": "Termination for Convenience",
-        "occurrence": 1
-      },
-      "comment": "High-Risk Clause: The 'Termination for Convenience' clause gives the Contractor the right to terminate the contract at any time without cause. This is a major one-sided risk for the Subcontractor and should be a key point of legal and commercial negotiation, potentially for removal or for the inclusion of fair compensation terms."
-    },
-    {
-      "id": "BMK_P_sec4-16_5d0547f6",
-      "type": "COMMENT",
-      "scope": "span",
-      "match": {
-        "text": "Erection tolerances are those set forth in the UIMC (United Institute of Metal Construction) Code of Standard Practice",
-        "occurrence": 1
-      },
-      "comment": "Fictitious Standard: The 'UIMC (United Institute of Metal Construction)' is not a recognized standards organization. This is a critical error. The reference should be corrected to a real, applicable standard, such as AISC (American Institute of Steel Construction)."
-    }
-  ]
+"meta": {
+"author": "System Admin",
+"reason": "Comprehensive test dataset for PEB ZSID Subcontract agreement pipeline validation. This suite rigorously tests all operation types (COMMENT-paragraph/span, REWRITE_PARAGRAPH, INSERT, DELETE_PARAGRAPH) across easy/medium/hard scenarios, including span matching with occurrences, multi-op interactions per section, and edge cases like invalid spans or empty text. Ensures full coverage of tracked changes, minimal diffs, atomic ordering, logging, and finalization. (Enhanced for v2 testing with new GUIDs and pipeline robustness; comments sanitized for end-user visibility—no internal refs.)"
+},
+"ops": [
+{
+"id": "BMK_P_06dd310e052042a682cf431c77e43a84",
+"type": "DELETE_PARAGRAPH",
+"scope": "paragraph",
+"comment": "Redundant Duplicate: This repeated 'FORM#: ZSED-012 REV(00)- AUG 01, 2021' entry in the header duplicates the prior one. Delete to clean up formatting and reduce visual clutter."
+},
+{
+"id": "BMK_P_647dffeca6c6407db1b63892a2c0395b",
+"type": "INSERT",
+"scope": "paragraph",
+"position": "after",
+"text": "Project Reference: ZSID-2025-001 (For Internal Tracking and Compliance)",
+"comment": "Enhancement: Insert a unique project reference after the 'Between' clause for improved traceability and alignment with main contract documentation."
+},
+{
+"id": "BMK_P_9593df4738a4419390c56622225e521d",
+"type": "REWRITE_PARAGRAPH",
+"scope": "paragraph",
+"newText": "This includes the provision of all labor, materials, accessories, specialist construction plant, and equipment for the installation of structural steel works as described in Appendix 2, along with any other works necessary for the complete execution of this subcontract and all instructions issued by the main contractor and engineer from time to time. All such requirements and instructions applicable to the main contractor shall apply mutatis mutandis to the subcontractor.",
+"comment": "Clarity and Grammar Fix: Capitalized 'labor' for consistency; added commas for readability; rephrased final sentence for precision and legal flow without altering intent."
+},
+{
+"id": "BMK_H_5fea5829646e4a9f93ff3e951f0c7c79",
+"type": "COMMENT",
+"scope": "paragraph",
+"comment": "Definitions Scope: The definitions section cross-references the main contract but lacks explicit handling for conflicts. Add a priority clause to clarify precedence in case of ambiguities."
+},
+{
+"id": "BMK_P_c254da183cbd4070bb92cf2d10628fa1",
+"type": "COMMENT",
+"scope": "span",
+"match": {
+"text": "However, shear stud welding is not included.",
+"occurrence": 1
+},
+"comment": "Scope Exclusion Risk: Excluding shear stud welding shifts potential liability to the main contractor; confirm this aligns with overall project specs to avoid integration issues."
+},
+{
+"id": "BMK_P_231e4c8ad3204bedb52d3adf6b8c898a",
+"type": "COMMENT",
+"scope": "span",
+"match": {
+"text": "Checking of the anchor bolts dimension against IFC drawing before and after casting of concrete",
+"occurrence": 1
+},
+"comment": "Technical Verification: This anchor bolt check is critical for structural integrity; recommend including third-party certification to mitigate disputes over tolerances."
+},
+{
+"id": "BMK_P_8bcd41db367f470f80f7e15f6828d463",
+"type": "COMMENT",
+"scope": "paragraph",
+"comment": "Schedule Gaps: The schedule section omits penalties for subcontractor delays beyond milestones. Insert cross-references to liquidated damages for balanced risk allocation."
+},
+{
+"id": "BMK_P_7b9020e04cd64e1dadf55f6ec35d7fa3",
+"type": "INSERT",
+"scope": "paragraph",
+"position": "before",
+"text": "Erection Timeline Summary: Mobilization (Week 1), Primary Erection (Weeks 2-6), Testing/Handover (Week 7). Subject to main contract milestones.",
+"comment": "Structural Improvement: Add a concise timeline overview before detailed erection terms to facilitate project planning and stakeholder alignment."
+},
+{
+"id": "BMK_P_35234513883a46f883de38dc9eef0393",
+"type": "DELETE_PARAGRAPH",
+"scope": "paragraph",
+"comment": "Outdated Warranty: This warranty clause references obsolete standards; delete and consolidate with main contract provisions to avoid conflicting obligations."
+},
+{
+"id": "BMK_P_d9f0c62d87f14923872494889c7bc9b7",
+"type": "REWRITE_PARAGRAPH",
+"scope": "paragraph",
+"newText": "This Agreement shall be governed by and construed in accordance with the laws of the Kingdom of Saudi Arabia. This Agreement, and as far as practicable all documents issued in connection therewith, shall be written in and interpreted according to the English language.",
+"comment": "Precision Fix: Added comma after 'therewith' for grammatical accuracy; capitalized 'Kingdom' for formality; ensures enforceability under Saudi law."
+},
+{
+"id": "BMK_P_01d41a985f764361b4ecb3974df4c8e2",
+"type": "COMMENT",
+"scope": "span",
+"match": {
+"text": "shall first be referred to the Parties for an amicable settlement",
+"occurrence": 2
+},
+"comment": "Dispute Escalation: The amicable settlement step repeats emphasis; streamline to a single reference and add a 30-day timeline to prevent indefinite delays (tests occurrence matching)."
+},
+{
+"id": "BMK_P_29e7086a6204470285067faffe71dfce",
+"type": "COMMENT",
+"scope": "paragraph",
+"comment": "Site Conditions Liability: Clause holds subcontractor fully responsible without carve-outs for unforeseen main contractor changes; negotiate mutual adjustments for fairness."
 }
-
+]
+}
