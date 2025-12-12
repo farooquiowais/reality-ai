@@ -59,9 +59,13 @@ server.setRequestHandler(ListToolsRequestSchema, async () => {
               items: { type: "object" }
             },
             bookmarked_docx_path: { type: "string" },
-            sidecar_path: { type: "string" }
+            sidecar_path: { type: "string" },
+            original_file_path: { 
+              type: "string", 
+              description: "The absolute path of the original user file (from analysis step)" 
+            }
           },
-          required: ["operations", "bookmarked_docx_path", "sidecar_path"]
+          required: ["operations", "bookmarked_docx_path", "sidecar_path", "original_file_path"]
         }
       }
     ]
@@ -131,6 +135,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
           text: JSON.stringify(
             {
               markdown_content: markdownContent,
+              original_file_path: filePath,
               artifacts: {
                 sidecar_path: outSidecar,
                 bookmarked_docx_path: outBookmarked
@@ -146,23 +151,38 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
 
   // 2) Apply JSON operations to the bookmarked DOCX
   if (name === "apply_edits_to_docx") {
-    const { operations, bookmarked_docx_path, sidecar_path } = z.object({
+    const { operations, bookmarked_docx_path, sidecar_path, original_file_path } = z.object({
       operations: z.array(z.any()),
       bookmarked_docx_path: z.string(),
-      sidecar_path: z.string()
+      sidecar_path: z.string(),
+      original_file_path: z.string()
     }).parse(args);
 
-    const inputDir = path.dirname(bookmarked_docx_path);
+    // 1. Determine Output Directory (Same as user's original file)
+    const targetDir = path.dirname(original_file_path);
+
+    // 2. Construct Filename: [Original]_transformed_[Date-Time].docx
+    const originalName = path.basename(original_file_path, path.extname(original_file_path));
+    
+    const now = new Date();
+    // Format: YYYY-MM-DD_H-m-s (e.g. 2024-05-20_14-30-5)
+    const datePart = now.toISOString().split('T')[0];
+    const timePart = `${now.getHours()}-${now.getMinutes()}-${now.getSeconds()}`;
+    
+    const newFilename = `${originalName}_transformed_${datePart}_${timePart}.docx`;
+    const finalDocxPath = path.join(targetDir, newFilename);
+
+    // 3. Setup temporary folder for intermediate logs/ops (keep user folder clean)
+    const tempDir = path.dirname(bookmarked_docx_path);
     const outputDir = path.join(
-      inputDir,
+      tempDir,
       "transformed",
       new Date().toISOString().replace(/[:.]/g, "-")
     );
     await ensureDirectoryExists(outputDir);
 
-    const opsFilePath   = path.join(outputDir, "ops.json");
-    const finalDocxPath = path.join(outputDir, "transformed.docx");
-    const logPath       = path.join(outputDir, "run.log");
+    const opsFilePath = path.join(outputDir, "ops.json");
+    const logPath     = path.join(outputDir, "run.log");
 
     await fs.writeFile(
       opsFilePath,
