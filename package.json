@@ -1,0 +1,56 @@
+{
+  "name": "reality-ai-mcp",
+  "version": "0.1.0",
+  "description": "An MCP server for converting, reviewing, and safely redlining Microsoft Word documents.",
+  "type": "module",
+  "bin": {
+    "reality-ai-mcp": "./reality-ai-mcp/dist/index.js"
+  },
+  "files": [
+    "reality-ai-mcp/dist/",
+    "document-conversion/docx-md-bookmarks/*.cs",
+    "document-conversion/docx-md-bookmarks/*.csproj",
+    "content-insertion/apply-ops/*.cs",
+    "content-insertion/apply-ops/*.csproj",
+    "LICENSE",
+    "README.md"
+  ],
+  "scripts": {
+    "build": "tsc -p reality-ai-mcp/tsconfig.json",
+    "lint": "tsc --noEmit -p reality-ai-mcp/tsconfig.json",
+    "start": "node reality-ai-mcp/dist/index.js",
+    "test": "npm run build && node --test",
+    "test-harness": "npm test",
+    "prepack": "npm run build"
+  },
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "docx",
+    "microsoft-word",
+    "legal-tech"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/realityy-ai/reality-ai.git"
+  },
+  "homepage": "https://github.com/realityy-ai/reality-ai#readme",
+  "bugs": {
+    "url": "https://github.com/realityy-ai/reality-ai/issues"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.3",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^20.11.0",
+    "typescript": "^5.9.3"
+  }
+}

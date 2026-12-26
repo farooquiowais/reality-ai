@@ -10,7 +10,7 @@ public class OpsFile { public List<Operation> Ops { get; set; } = new(); public 
 public class Operation
 {
     public required string Id { get; set; }
-    public OperationType Type { get; set; }
+    public required OperationType Type { get; set; }
     public string? NewText { get; set; }
     public string? Text { get; set; }
     public string? Comment { get; set; }

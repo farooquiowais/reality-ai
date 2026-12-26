@@ -1,133 +1,184 @@
 #!/usr/bin/env node
+import { execFile } from "node:child_process";
+import * as fs from "node:fs/promises";
+import * as os from "node:os";
+import * as path from "node:path";
+import { promisify } from "node:util";
 import { Server } from "@modelcontextprotocol/sdk/server/index.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
-import { CallToolRequestSchema, ListToolsRequestSchema, ErrorCode, McpError } from "@modelcontextprotocol/sdk/types.js";
+import {
+  CallToolRequestSchema,
+  ErrorCode,
+  ListToolsRequestSchema,
+  McpError,
+} from "@modelcontextprotocol/sdk/types.js";
 import { z } from "zod";
-import { execFile } from "child_process";
-import { promisify } from "util";
-import * as fs from "fs/promises";
-import * as path from "path";
-import * as os from "os";
-import * as process from "process";
+import {
+  APPLY_OPS_PROJECT_PATH,
+  CONVERSION_PROJECT_PATH,
+  REALITY_AI_ROOT,
+} from "./paths.js";
 
 const execFileAsync = promisify(execFile);
+const MAX_PROCESS_OUTPUT_BYTES = 10 * 1024 * 1024;
 
-// Reality AI repo root is baked in for reliability in this environment.
-const REALITY_AI_ROOT = "/root/reality-ai";
-const CONVERSION_PROJECT_PATH = path.join(REALITY_AI_ROOT, "document-conversion/docx-md-bookmarks");
-const APPLY_OPS_PROJECT_PATH = path.join(REALITY_AI_ROOT, "content-insersion/apply-ops");
+async function ensureDirectoryExists(dirPath: string): Promise<void> {
+  await fs.mkdir(dirPath, { recursive: true });
+}
 
-async function ensureDirectoryExists(dirPath: string) {
+function timestampForFilename(): string {
+  return new Date().toISOString().replace(/[:.]/g, "-");
+}
+
+function processErrorMessage(error: unknown): string {
+  if (typeof error !== "object" || error === null) return String(error);
+
+  const processError = error as {
+    message?: unknown;
+    stdout?: unknown;
+    stderr?: unknown;
+  };
+  return [processError.message, processError.stdout, processError.stderr]
+    .filter((part) => typeof part === "string" && part.length > 0)
+    .join("\n");
+}
+
+async function runDotnet(args: string[], action: string): Promise<void> {
   try {
-    await fs.access(dirPath);
-  } catch {
-    await fs.mkdir(dirPath, { recursive: true });
+    await execFileAsync("dotnet", args, {
+      cwd: REALITY_AI_ROOT,
+      windowsHide: true,
+      maxBuffer: MAX_PROCESS_OUTPUT_BYTES,
+      encoding: "utf8",
+    });
+  } catch (error) {
+    throw new McpError(
+      ErrorCode.InternalError,
+      `${action}: ${processErrorMessage(error)}`,
+    );
   }
 }
 
 const server = new Server(
-  { name: "reality-ai-mcp", version: "1.0.0" },
-  { capabilities: { tools: {} } }
+  { name: "reality-ai-mcp", version: "0.1.0" },
+  { capabilities: { tools: {} } },
 );
 
-// Tool list exposed to Claude
-server.setRequestHandler(ListToolsRequestSchema, async () => {
-  return {
-    tools: [
-      {
-        name: "read_docx_for_analysis",
-        description: "Converts a DOCX file to Markdown. Returns artifact paths needed for editing.",
-        inputSchema: {
-          type: "object",
-          properties: {
-            filePath: {
-              type: "string",
-              description: "Absolute path to a .docx file"
-            }
+server.setRequestHandler(ListToolsRequestSchema, async () => ({
+  tools: [
+    {
+      name: "read_docx_for_analysis",
+      description:
+        "Converts a DOCX file to bookmark-annotated Markdown and returns the bookmarked DOCX and sidecar paths needed for edits.",
+      inputSchema: {
+        type: "object",
+        properties: {
+          filePath: {
+            type: "string",
+            description:
+              "Path to a .docx file; absolute paths are recommended, and relative paths resolve from the MCP process working directory.",
           },
-          required: ["filePath"]
-        }
+        },
+        required: ["filePath"],
+        additionalProperties: false,
       },
-      {
-        name: "apply_edits_to_docx",
-        description: "Applies edits to the DOCX using the artifacts from analysis.",
-        inputSchema: {
-          type: "object",
-          properties: {
-            operations: {
-              type: "array",
-              items: { type: "object" }
-            },
-            bookmarked_docx_path: { type: "string" },
-            sidecar_path: { type: "string" },
-            original_file_path: { 
-              type: "string", 
-              description: "The absolute path of the original user file (from analysis step)" 
-            }
+    },
+    {
+      name: "apply_edits_to_docx",
+      description:
+        "Applies schema-checked paragraph comments, insertions, rewrites, or deletions as tracked changes to a bookmarked DOCX.",
+      inputSchema: {
+        type: "object",
+        properties: {
+          operations: {
+            type: "array",
+            items: { type: "object" },
           },
-          required: ["operations", "bookmarked_docx_path", "sidecar_path", "original_file_path"]
-        }
-      }
-    ]
-  };
-});
+          bookmarked_docx_path: { type: "string" },
+          sidecar_path: { type: "string" },
+          original_file_path: {
+            type: "string",
+            description:
+              "Absolute path to the original DOCX returned by read_docx_for_analysis; the redline is saved beside it.",
+          },
+        },
+        required: [
+          "operations",
+          "bookmarked_docx_path",
+          "sidecar_path",
+          "original_file_path",
+        ],
+        additionalProperties: false,
+      },
+    },
+  ],
+}));
 
-// Main tool handler
 server.setRequestHandler(CallToolRequestSchema, async (request) => {
   const { name, arguments: args } = request.params;
 
-  // 1) Read DOCX, convert to Markdown, return artifacts
   if (name === "read_docx_for_analysis") {
-    const { filePath } = z.object({ filePath: z.string() }).parse(args);
+    const { filePath } = z
+      .object({ filePath: z.string().min(1) })
+      .strict()
+      .parse(args);
+    const inputPath = path.resolve(filePath);
 
-    try {
-      await fs.access(filePath);
-    } catch {
+    if (path.extname(inputPath).toLowerCase() !== ".docx") {
       throw new McpError(
         ErrorCode.InvalidParams,
-        `Input file not found: ${filePath}`
+        "Input file must have a .docx extension.",
       );
     }
 
-    const filename = path.basename(filePath, path.extname(filePath));
+    try {
+      await fs.access(inputPath);
+    } catch {
+      throw new McpError(
+        ErrorCode.InvalidParams,
+        `Input file not found: ${inputPath}`,
+      );
+    }
 
-    // Use a timestamped subfolder under /tmp to avoid collisions
+    const filename = path.basename(inputPath, path.extname(inputPath));
     const outputDir = path.join(
       os.tmpdir(),
       "reality-ai-mcp",
       filename,
-      new Date().toISOString().replace(/[:.]/g, "-")
+      timestampForFilename(),
     );
     await ensureDirectoryExists(outputDir);
 
-    const outMd          = path.join(outputDir, `${filename}.md`);
-    const outSidecar     = path.join(outputDir, `${filename}.sidecar.json`);
-    const outBookmarked  = path.join(outputDir, `${filename}_with_bookmarks.docx`);
-    const outPlanned     = path.join(outputDir, `${filename}.planned.json`);
-    const outContext     = path.join(outputDir, `${filename}.planned_context.json`);
+    const outMarkdown = path.join(outputDir, `${filename}.md`);
+    const outSidecar = path.join(outputDir, `${filename}.sidecar.json`);
+    const outBookmarked = path.join(
+      outputDir,
+      `${filename}_with_bookmarks.docx`,
+    );
+    const outPlanned = path.join(outputDir, `${filename}.planned.json`);
+    const outContext = path.join(
+      outputDir,
+      `${filename}.planned_context.json`,
+    );
 
-    try {
-      await execFileAsync("dotnet", [
+    await runDotnet(
+      [
         "run",
-        "--project", CONVERSION_PROJECT_PATH,
+        "--project",
+        CONVERSION_PROJECT_PATH,
         "--",
         "convert-md",
-        filePath,
-        outMd,
+        inputPath,
+        outMarkdown,
         outSidecar,
         outBookmarked,
         outPlanned,
-        outContext
-      ]);
-    } catch (e: any) {
-      throw new McpError(
-        ErrorCode.InternalError,
-        `Conversion failed: ${e.stdout || ""} ${e.stderr || ""}`
-      );
-    }
+        outContext,
+      ],
+      "DOCX conversion failed",
+    );
 
-    const markdownContent = await fs.readFile(outMd, "utf-8");
-
+    const markdownContent = await fs.readFile(outMarkdown, "utf8");
     return {
       content: [
         {
@@ -135,77 +186,95 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
           text: JSON.stringify(
             {
               markdown_content: markdownContent,
-              original_file_path: filePath,
+              original_file_path: inputPath,
               artifacts: {
                 sidecar_path: outSidecar,
-                bookmarked_docx_path: outBookmarked
-              }
+                bookmarked_docx_path: outBookmarked,
+              },
             },
             null,
-            2
-          )
-        }
-      ]
+            2,
+          ),
+        },
+      ],
     };
   }
 
-  // 2) Apply JSON operations to the bookmarked DOCX
   if (name === "apply_edits_to_docx") {
-    const { operations, bookmarked_docx_path, sidecar_path, original_file_path } = z.object({
-      operations: z.array(z.any()),
-      bookmarked_docx_path: z.string(),
-      sidecar_path: z.string(),
-      original_file_path: z.string()
-    }).parse(args);
+    const {
+      operations,
+      bookmarked_docx_path,
+      sidecar_path,
+      original_file_path,
+    } = z
+      .object({
+        operations: z.array(z.record(z.string(), z.unknown())),
+        bookmarked_docx_path: z.string().min(1),
+        sidecar_path: z.string().min(1),
+        original_file_path: z.string().min(1),
+      })
+      .strict()
+      .parse(args);
 
-    // 1. Determine Output Directory (Same as user's original file)
-    const targetDir = path.dirname(original_file_path);
+    const bookmarkedDocxPath = path.resolve(bookmarked_docx_path);
+    const sidecarPath = path.resolve(sidecar_path);
+    const originalFilePath = path.resolve(original_file_path);
 
-    // 2. Construct Filename: [Original]_transformed_[Date-Time].docx
-    const originalName = path.basename(original_file_path, path.extname(original_file_path));
-    
-    const now = new Date();
-    // Format: YYYY-MM-DD_H-m-s (e.g. 2024-05-20_14-30-5)
-    const datePart = now.toISOString().split('T')[0];
-    const timePart = `${now.getHours()}-${now.getMinutes()}-${now.getSeconds()}`;
-    
-    const newFilename = `${originalName}_transformed_${datePart}_${timePart}.docx`;
-    const finalDocxPath = path.join(targetDir, newFilename);
+    for (const input of [bookmarkedDocxPath, sidecarPath, originalFilePath]) {
+      try {
+        await fs.access(input);
+      } catch {
+        throw new McpError(
+          ErrorCode.InvalidParams,
+          `Required input file not found: ${input}`,
+        );
+      }
+    }
 
-    // 3. Setup temporary folder for intermediate logs/ops (keep user folder clean)
-    const tempDir = path.dirname(bookmarked_docx_path);
+    const targetDir = path.dirname(originalFilePath);
+    const originalName = path.basename(
+      originalFilePath,
+      path.extname(originalFilePath),
+    );
+    const finalDocxPath = path.join(
+      targetDir,
+      `${originalName}_transformed_${timestampForFilename()}.docx`,
+    );
+
     const outputDir = path.join(
-      tempDir,
+      path.dirname(bookmarkedDocxPath),
       "transformed",
-      new Date().toISOString().replace(/[:.]/g, "-")
+      timestampForFilename(),
     );
     await ensureDirectoryExists(outputDir);
 
     const opsFilePath = path.join(outputDir, "ops.json");
-    const logPath     = path.join(outputDir, "run.log");
-
+    const logPath = path.join(outputDir, "run.log");
     await fs.writeFile(
       opsFilePath,
-      JSON.stringify({ meta: { author: "Claude" }, ops: operations }, null, 2)
+      JSON.stringify({ meta: { author: "Reality AI" }, ops: operations }, null, 2),
+      "utf8",
     );
 
-    try {
-      await execFileAsync("dotnet", [
+    await runDotnet(
+      [
         "run",
-        "--project", APPLY_OPS_PROJECT_PATH,
+        "--project",
+        APPLY_OPS_PROJECT_PATH,
         "--",
-        "--input",    bookmarked_docx_path,
-        "--sidecar",  sidecar_path,
-        "--ops",      opsFilePath,
-        "--out-redline", finalDocxPath,
-        "--log",      logPath
-      ]);
-    } catch (e: any) {
-      throw new McpError(
-        ErrorCode.InternalError,
-        `Apply Ops failed: ${e.stdout || ""} ${e.stderr || ""}`
-      );
-    }
+        "--input",
+        bookmarkedDocxPath,
+        "--sidecar",
+        sidecarPath,
+        "--ops",
+        opsFilePath,
+        "--out-redline",
+        finalDocxPath,
+        "--log",
+        logPath,
+      ],
+      "Applying DOCX edits failed",
+    );
 
     return {
       content: [
@@ -214,30 +283,26 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
           text: JSON.stringify(
             {
               status: "success",
-              final_docx_path: finalDocxPath
+              final_docx_path: finalDocxPath,
+              log_path: logPath,
             },
             null,
-            2
-          )
-        }
-      ]
+            2,
+          ),
+        },
+      ],
     };
   }
 
-  // Unknown tool name
-  throw new McpError(
-    ErrorCode.MethodNotFound,
-    `Unknown tool: ${name}`
-  );
+  throw new McpError(ErrorCode.MethodNotFound, `Unknown tool: ${name}`);
 });
 
-// Standard STDIO entrypoint for MCP
-async function main() {
+async function main(): Promise<void> {
   const transport = new StdioServerTransport();
   await server.connect(transport);
 }
 
-main().catch((error) => {
+main().catch((error: unknown) => {
   console.error(error);
-  process.exit(1);
+  process.exitCode = 1;
 });

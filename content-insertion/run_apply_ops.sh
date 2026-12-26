@@ -16,10 +16,9 @@ set -euo pipefail
 # --------------------------------------------------------------------------------
 
 # --- Configuration ---
-# The C# project directory
-APPLYOPS_PROJ="$HOME/reality-ai/content-insersion/apply-ops"
-# The final output directory, now located one level up from the C# project
-FINAL_OUTPUT_DIR="$HOME/reality-ai/content-insersion/transformed_outputs"
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+APPLYOPS_PROJ="$SCRIPT_DIR/apply-ops"
+FINAL_OUTPUT_DIR="$SCRIPT_DIR/transformed_outputs"
 
 # --- Validate Inputs ---
 if [ "$#" -ne 3 ]; then
@@ -48,11 +47,8 @@ fi
 echo "==> Starting content insertion process..."
 
 # --- Stage 1: Build the C# Application ---
-echo "==> Cleaning and building the 'apply-ops' project..."
-cd "$APPLYOPS_PROJ"
-dotnet clean > /dev/null
-dotnet restore > /dev/null
-dotnet build -c Release > /dev/null
+echo "==> Building the 'apply-ops' project..."
+dotnet build "$APPLYOPS_PROJ/apply-ops.csproj" -c Release
 echo "    - Build complete."
 
 # --- Stage 2: Prepare Output Paths ---
@@ -73,7 +69,7 @@ FINAL_LOG_PATH="$VERSIONED_FINAL_DIR/${BASENAME_NO_EXT}.log"
 # --- Stage 3: Run the Content Insertion Tool ---
 echo "==> Applying operations from '$(basename "$OPS_PATH")'..."
 # Note: We use the '--project' flag to ensure it runs without ambiguity
-dotnet run --project . -- --input "$BOOKMARKED_DOCX_PATH" \
+dotnet run --project "$APPLYOPS_PROJ/apply-ops.csproj" -- --input "$BOOKMARKED_DOCX_PATH" \
   --sidecar "$SIDECAR_PATH" \
   --ops "$OPS_PATH" \
   --out-redline "$FINAL_OUTPUT_DOCX_PATH" \

@@ -1,0 +1,3 @@
+# Publish source projects, not local .NET build products.
+**/bin/
+**/obj/

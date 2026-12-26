@@ -53,8 +53,8 @@ The convert-md and extract-bookmarks commands generate a set of files. Each has 
 
 | File | Purpose | Used By |
 | :---- | :---- | :---- |
-| **\_with\_bookmarks.docx** | A **copy** of the original .docx, but with our stable, unique bookmark IDs (BMK\_...) invisibly injected at the start and end of every paragraph and heading. | **Next Pipeline Stage** (content-insersion) |
-| **.sidecar.json** | A JSON dictionary that acts as a **map** and **validation manifest**. It links every bookmarkId to its structural location. | **Next Pipeline Stage** (content-insersion) |
+| **\_with\_bookmarks.docx** | A **copy** of the original .docx, but with our stable, unique bookmark IDs (BMK\_...) invisibly injected at the start and end of every paragraph and heading. | **Next Pipeline Stage** (content-insertion) |
+| **.sidecar.json** | A JSON dictionary that acts as a **map** and **validation manifest**. It links every bookmarkId to its structural location. | **Next Pipeline Stage** (content-insertion) |
 | **.md** | A simplified **Markdown version** of the document. Each paragraph is prefixed with its \[\[bookmarkId\]\]. | **AI / LLM** (For analysis and generating edits) |
 | **.planned.json** | A JSON list of all bookmarks the IrBuilder *intended* to create. This is a validation file. | **This Script** (For validation) |
 | **.actual.json** | A JSON list of all bookmarks *actually* extracted from the final \_with\_bookmarks.docx. | **This Script** (For validation) |
@@ -63,7 +63,7 @@ The convert-md and extract-bookmarks commands generate a set of files. Each has 
 
 #### **\[filename\].sidecar.json**
 
-This file is the **"map"** or **"blueprint"** for the *next* pipeline stage (content-insersion). It serves two critical functions:
+This file is the **"map"** or **"blueprint"** for the *next* pipeline stage (content-insertion). It serves two critical functions:
 
 1. **Fail-Fast Validation (Most Important):** Before the apply-ops tool tries to search the complex .docx file, it *first* checks if the id from an operation (e.g., from an ops.json file) exists as a key in the sidecar.json.  
    * **If the ID is NOT in the sidecar:** The operation is **immediately rejected**. This is an extremely fast, low-cost way to prevent the system from wasting time searching the entire DOCX for a bookmark that doesn't exist (perhaps because the ops.json is from an older version of the document).  

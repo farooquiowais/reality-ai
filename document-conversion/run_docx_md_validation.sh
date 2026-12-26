@@ -30,8 +30,11 @@ set -euo pipefail
 # --------------------------------------------------------------------------------
 
 # --- Configuration ---
-CONVERSION_PROJ="$HOME/reality-ai/document-conversion/docx-md-bookmarks"
-OUTPUT_DIR="$HOME/reality-ai/document-conversion/outputs"
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
+CONVERSION_PROJ="$SCRIPT_DIR/docx-md-bookmarks"
+OUTPUT_DIR="$SCRIPT_DIR/outputs"
+EXAMPLES_DIR="$REPO_ROOT/examples"
 
 # --- Main Processing Function ---
 process_document() {
@@ -75,24 +78,15 @@ process_document() {
 
         # --- Run Conversion ---
         echo "==> Running conversion..."
-        (
-            cd "$CONVERSION_PROJ"
-            dotnet run --project . -- convert-md "$docx_path" "$out_md" "$out_sidecar" "$out_bookmarked_docx" "$out_planned" "$out_planned_context"
-        )
+        dotnet run --project "$CONVERSION_PROJ/docx-md-bookmarks.csproj" -- convert-md "$docx_path" "$out_md" "$out_sidecar" "$out_bookmarked_docx" "$out_planned" "$out_planned_context"
 
         # --- Run Extraction for Validation ---
         echo "==> Extracting actual bookmarks for validation..."
-        (
-            cd "$CONVERSION_PROJ"
-            dotnet run --project . -- extract-bookmarks "$out_bookmarked_docx" "$out_actual"
-        )
+        dotnet run --project "$CONVERSION_PROJ/docx-md-bookmarks.csproj" -- extract-bookmarks "$out_bookmarked_docx" "$out_actual"
 
         # --- Run Comment Extraction for Validation ---
         echo "==> Extracting expected comments for validation..."
-        (
-            cd "$CONVERSION_PROJ"
-            dotnet run --project . -- extract-comments "$docx_path" "$out_expected_comments"
-        )
+        dotnet run --project "$CONVERSION_PROJ/docx-md-bookmarks.csproj" -- extract-comments "$docx_path" "$out_expected_comments"
 
 
         # --- Run Validation (Stage 1: Bookmarks) ---
@@ -100,7 +94,7 @@ process_document() {
         (
             cd "$versioned_out_dir"
             
-            if [ ! -f ./*.planned.json ] || [ ! -f ./*.actual.json ] || [ ! -f ./*.sidecar.json ] || [ ! -f ./*.md ]; then
+            if [ ! -f "$out_planned" ] || [ ! -f "$out_actual" ] || [ ! -f "$out_sidecar" ] || [ ! -f "$out_md" ]; then
                 echo "❌ VALIDATION FAILED: One or more output files were not created."
                 ls -l
                 exit 1
@@ -109,12 +103,12 @@ process_document() {
             jq -r '.entries[].id' ./*.planned.json | sort > planned_ids.txt
             jq -r '.entries[].id' ./*.actual.json | sort > actual_ids.txt
             jq -r '.index | keys[]' ./*.sidecar.json | sort > sidecar_ids.txt
-            grep -oP '\[\[\K[^]]+' ./*.md | grep '^BMK_' | sort > md_ids.txt
+            sed -n 's/.*\[\[\([^]]*\)\]\].*/\1/p' "$out_md" | grep '^BMK_' | sort > md_ids.txt
 
             check_diff() {
                 if ! diff -q "$1" "$2" >/dev/null; then
                     echo "❌ VALIDATION FAILED: Mismatch between $1 and $2!"
-                    diff --color=always "$1" "$2"
+                    diff -u "$1" "$2"
                     exit 1
                 fi
             }
@@ -136,7 +130,7 @@ process_document() {
         (
             cd "$versioned_out_dir"
 
-            if [ ! -f ./*.expected_comments.json ] || [ ! -f ./*.planned_context.json ]; then
+            if [ ! -f "$out_expected_comments" ] || [ ! -f "$out_planned_context" ]; then
                 echo "❌ VALIDATION FAILED: Comment validation files were not created."
                 ls -l
                 exit 1
@@ -175,8 +169,8 @@ if [ "$#" -gt 0 ]; then
         process_document "$doc_path"
     done
 else
-    echo "==> No input files provided. Auto-discovering .docx files in '$HOME/reality-ai/fictional_Docs'..."
-    find "$HOME/reality-ai/fictional_Docs" -type f -name "*.docx" -print0 | while IFS= read -r -d $'\0' doc_file; do
+    echo "==> No input files provided. Auto-discovering .docx files in '$EXAMPLES_DIR'..."
+    find "$EXAMPLES_DIR" -type f -name "*.docx" -print0 | while IFS= read -r -d '' doc_file; do
         process_document "$doc_file"
     done
 fi

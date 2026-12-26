@@ -1,2 +1,11 @@
-bin/
-obj/
+node_modules/
+**/bin/
+**/obj/
+reality-ai-mcp/dist/
+document-conversion/outputs/
+content-insertion/transformed_outputs/*
+!content-insertion/transformed_outputs/readme.md
+docx_validation_*/
+*.user
+*.suo
+.DS_Store

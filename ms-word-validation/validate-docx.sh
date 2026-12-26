@@ -19,7 +19,7 @@ BLUE="\033[1;34m"
 NC="\033[0m" # No Color
 
 # ---------- Usage and basic checks ----------
-if [ -z "$1" ];
+if [ -z "${1:-}" ];
 then
   echo -e "${RED}Usage: $0 <file.docx> | <folder/> [batch mode]${NC}"
   echo -e "${YELLOW}Batch mode: Validates all .docx in the folder.${NC}"
@@ -181,7 +181,7 @@ process_single_file() {
       local difftxt="$DIFF_DIR/diff_${base}.txt"
       local diffhtml="$DIFF_DIR/diff_${base}.html"
       xmllint --recover --format "$xml_file" > "$recovered" 2>>"$LOGFILE"
-      diff -u --label "Original" --label "Recovered" "$xml_file" "$recovered" > "$difftxt" 2>/dev/null || true
+      diff -u -L "Original" -L "Recovered" "$xml_file" "$recovered" > "$difftxt" 2>/dev/null || true
       if [ -s "$difftxt" ];
       then
         generate_html_diff "$difftxt" "$diffhtml" "Diff: $base (Original vs Recovered)"
@@ -194,7 +194,7 @@ process_single_file() {
   # Step 3: OpenXML Validator (robust check)
   echo -e "${YELLOW}[*] OpenXML schema validation (Office2021)...${NC}"
 
-  local VALIDATOR_ROOT="$HOME/.docx_openxml_validator_v3"
+  local VALIDATOR_ROOT="${REALITY_AI_VALIDATOR_ROOT:-$HOME/.docx_openxml_validator_v3}"
   local VALIDATOR_LOGS="$VALIDATOR_ROOT/logs"
   mkdir -p "$VALIDATOR_LOGS"
 

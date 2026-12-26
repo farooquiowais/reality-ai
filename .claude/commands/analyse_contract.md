@@ -34,7 +34,7 @@ Your highest priorities are:
    - If `$1` is given but does **not** end with `.docx`:
      - Pause and ask the user to confirm or provide a proper DOCX path.
 
-2. If a relative path is provided, resolve it from the **current working directory** of the repository (usually `/root/reality-ai`).
+2. If a relative path is provided, it is resolved from the MCP process working directory. Prefer an absolute path when possible; do not assume a fixed repository location.
 
 3. Assume the path is correct once the user confirms, and proceed.
 
@@ -56,9 +56,10 @@ Use the Reality AI MCP tool to prepare the document.
 
 2. From the tool response, parse the JSON payload and extract:
 
-   - `markdown_content` *(string)* – The Markdown representation of the contract.
-   - `artifacts.sidecar_path` *(string)* – Path to the sidecar JSON file.
-   - `artifacts.bookmarked_docx_path` *(string)* – Path to the bookmarked DOCX.
+    - `markdown_content` *(string)* – The Markdown representation of the contract.
+    - `original_file_path` *(string)* – The resolved absolute path of the source DOCX.
+    - `artifacts.sidecar_path` *(string)* – Path to the sidecar JSON file.
+    - `artifacts.bookmarked_docx_path` *(string)* – Path to the bookmarked DOCX.
 
 3. If the response does not contain these fields, or parsing fails:
 
@@ -66,7 +67,7 @@ Use the Reality AI MCP tool to prepare the document.
    - Show the user the raw tool response.
    - Explain that the command cannot continue without these artifacts.
 
-4. Keep `sidecar_path` and `bookmarked_docx_path` **exactly as returned**. Do not modify or normalise them.
+4. Keep `sidecar_path`, `bookmarked_docx_path`, and `original_file_path` **exactly as returned**. Do not modify or normalise them.
 
 ---
 
@@ -277,7 +278,8 @@ Copy code
 {
   "operations": [ /* your operation objects */ ],
   "bookmarked_docx_path": "<bookmarked_docx_path from read_docx_for_analysis>",
-  "sidecar_path": "<sidecar_path from read_docx_for_analysis>"
+  "sidecar_path": "<sidecar_path from read_docx_for_analysis>",
+  "original_file_path": "<original_file_path from read_docx_for_analysis>"
 }
 If the tool responds with an internal error about JSON deserialization or missing fields:
 
