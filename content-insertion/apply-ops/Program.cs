@@ -8,66 +8,42 @@ using DocumentFormat.OpenXml.Packaging;
 
 // --- Main application logic ---
 
-var inputOption = new Option<FileInfo>(
-    aliases: new[] { "--input", "-i" },
-    description: "Input DOCX file with bookmarks.")
-    { IsRequired = true };
-
-var sidecarOption = new Option<FileInfo>(
-    aliases: new[] { "--sidecar", "-s" },
-    description: "Input sidecar JSON file that maps bookmarks to locations.")
-    { IsRequired = true };
-
-var opsPathOption = new Option<string>(
-    aliases: new[] { "--ops", "-o" },
-    description: "Input ops JSON file, or a directory containing multiple ops JSON files.")
-    { IsRequired = true };
-
-var outRedlineOption = new Option<FileInfo>(
-    aliases: new[] { "--out-redline", "-r" },
-    description: "New DOCX file with tracked changes (required unless --dry-run).");
-
-var dryRunOption = new Option<bool>("--dry-run", "Simulate edits and validate without writing a DOCX.");
-var sourceOption = new Option<FileInfo?>("--source", "Original DOCX for stale-input and schema checks.");
-
-var logOption = new Option<FileInfo?>(
-    aliases: new[] { "--log", "-l" },
-    description: "Path to write the JSONL log file.");
-
-var finalizeOption = new Option<string?>(
-    name: "--finalize",
-    description: "Finalize the document by accepting or rejecting all changes.");
-finalizeOption.FromAmong("accept", "reject");
-
-var outFinalOption = new Option<FileInfo?>(
-    aliases: new[] { "--out-final", "-f" },
-    description: "Output finalized DOCX file (requires --finalize).");
+var inputOption = new Option<FileInfo>("--input", "-i") { Required = true, Description = "Bookmarked DOCX" };
+var sidecarOption = new Option<FileInfo>("--sidecar", "-s") { Required = true, Description = "Bookmark index" };
+var opsPathOption = new Option<string>("--ops", "-o") { Required = true, Description = "Operations file or directory" };
+var outRedlineOption = new Option<FileInfo>("--out-redline", "-r") { Description = "New tracked DOCX" };
+var dryRunOption = new Option<bool>("--dry-run") { Description = "Validate without writing a DOCX" };
+var sourceOption = new Option<FileInfo?>("--source") { Description = "Original DOCX for validation" };
+var logOption = new Option<FileInfo?>("--log", "-l") { Description = "JSONL log" };
+var finalizeOption = new Option<string?>("--finalize") { Description = "Accept or reject revisions" };
+finalizeOption.AcceptOnlyFromAmong("accept", "reject");
+var outFinalOption = new Option<FileInfo?>("--out-final", "-f") { Description = "Finalized DOCX" };
 
 var rootCommand = new RootCommand("C# OpenXML apply-ops tool");
-rootCommand.AddOption(inputOption);
-rootCommand.AddOption(sidecarOption);
-rootCommand.AddOption(opsPathOption);
-rootCommand.AddOption(outRedlineOption);
-rootCommand.AddOption(logOption);
-rootCommand.AddOption(finalizeOption);
-rootCommand.AddOption(outFinalOption);
-rootCommand.AddOption(dryRunOption);
-rootCommand.AddOption(sourceOption);
+rootCommand.Options.Add(inputOption);
+rootCommand.Options.Add(sidecarOption);
+rootCommand.Options.Add(opsPathOption);
+rootCommand.Options.Add(outRedlineOption);
+rootCommand.Options.Add(logOption);
+rootCommand.Options.Add(finalizeOption);
+rootCommand.Options.Add(outFinalOption);
+rootCommand.Options.Add(dryRunOption);
+rootCommand.Options.Add(sourceOption);
 
-rootCommand.SetHandler((context) =>
+rootCommand.SetAction((ParseResult parseResult) =>
 {
     var stopwatch = Stopwatch.StartNew();
-    var parseResult = context.ParseResult;
 
-    var inputFile = parseResult.GetValueForOption(inputOption)!;
-    var sidecarFile = parseResult.GetValueForOption(sidecarOption)!;
-    var opsPath = parseResult.GetValueForOption(opsPathOption)!;
-    var outRedlineFile = parseResult.GetValueForOption(outRedlineOption);
-    var dryRun = parseResult.GetValueForOption(dryRunOption);
-    var source = parseResult.GetValueForOption(sourceOption);
-    var logFile = parseResult.GetValueForOption(logOption);
-    var finalizeAction = parseResult.GetValueForOption(finalizeOption);
-    var outFinalFile = parseResult.GetValueForOption(outFinalOption);
+
+    var inputFile = parseResult.GetValue(inputOption)!;
+    var sidecarFile = parseResult.GetValue(sidecarOption)!;
+    var opsPath = parseResult.GetValue(opsPathOption)!;
+    var outRedlineFile = parseResult.GetValue(outRedlineOption);
+    var dryRun = parseResult.GetValue(dryRunOption);
+    var source = parseResult.GetValue(sourceOption);
+    var logFile = parseResult.GetValue(logOption);
+    var finalizeAction = parseResult.GetValue(finalizeOption);
+    var outFinalFile = parseResult.GetValue(outFinalOption);
     
     var logger = new OperationLogger();
 
@@ -117,13 +93,13 @@ rootCommand.SetHandler((context) =>
             validation = new { inputErrors = checks.Existing, outputErrors },
             elapsedMs = stopwatch.ElapsedMilliseconds, peakBytes = Process.GetCurrentProcess().PeakWorkingSet64
         }));
-        if (applied == 0 && logFile == null) context.ExitCode = 2;
+        return applied == 0 && logFile == null ? 2 : 0;
     }
     catch (Exception ex)
     {
         Console.Error.WriteLine(ex.Message);
-        context.ExitCode = 3;
+        return 3;
     }
 });
 
-return await rootCommand.InvokeAsync(args);
+return await rootCommand.Parse(args).InvokeAsync();
