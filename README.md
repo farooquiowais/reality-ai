@@ -42,7 +42,7 @@ Across [three sample contracts](docs/benchmarks.md#document-context), the annota
 
 ## Keep the whole contract in context
 
-A liability cap in one section may have an exception in another. On `master`, `open_document` can return **all indexed text and comments in one call**. Short paragraph references replace long bookmarks in the agent’s view. The editor keeps the full mapping locally.
+A liability cap in one section may have an exception in another. `open_document` can return **all indexed text and comments in one call**. Short paragraph references replace long bookmarks in the agent’s view. The editor keeps the full mapping locally.
 
 Across the three [sample contracts](docs/benchmarks.md#compact-full-context), compact mode used **55,530 tokens instead of 122,361** for annotated Markdown, retaining all 2,039 indexed paragraphs. That’s **54.6% less document context** without selecting excerpts.
 
@@ -101,7 +101,7 @@ reality-ai-mcp
 
 ## Document support
 
-| Region on `master` | Read | Comment | Tracked insert, rewrite, delete |
+| Region | Read | Comment | Tracked insert, rewrite, delete |
 | --- | --- | --- | --- |
 | Body paragraphs and headings | Yes | Paragraph or span | Yes |
 | Body tables, including nested and merged cells | Yes | Paragraph or span | Within a cell |
@@ -131,7 +131,7 @@ These are single runs of the .NET tools on 1,000 synthetic page blocks. Timings 
 
 ## MCP client configuration
 
-The settings below launch the npm release. To use `master`, replace `npx` with `node` and pass the absolute path to the built `reality-ai-mcp/dist/index.js` as its only argument.
+The settings below launch the npm release. To use a local checkout, replace `npx` with `node` and pass the absolute path to the built `reality-ai-mcp/dist/index.js` as its only argument.
 
 <details>
 <summary>Codex CLI</summary>

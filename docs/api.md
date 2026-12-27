@@ -1,6 +1,6 @@
 # MCP tool reference
 
-These examples target `master`. Both tools use stdio. Parse the JSON string in `content[0].text`. Use the exact paths and IDs from a single read. Example placeholders below are not real bookmarks.
+These examples target the published release. Both tools use stdio. Parse the JSON string in `content[0].text`. Use the exact paths and IDs from a single read. Example placeholders below are not real bookmarks.
 
 ## Compact contract sessions
 
