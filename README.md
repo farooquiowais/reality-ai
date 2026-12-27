@@ -36,6 +36,14 @@ Across [three sample contracts](docs/benchmarks.md#document-context), the annota
 - **Preview before saving.** A dry run checks for changes to the source, resolves each bookmark and tests the proposed redline for new Open XML schema errors.
 - **See what needs attention.** If a pending revision blocks a rewrite, the agent gets the rejected edit and its reason. A JSONL log records the outcome of each operation.
 
+## Keep the whole contract in context
+
+A liability cap in one section may have an exception in another. On `master`, `open_document` can return **all indexed text and comments in one call**. Short paragraph references replace long bookmarks in the agent’s view. The editor keeps the full mapping locally.
+
+Across the three [sample contracts](docs/benchmarks.md#compact-full-context), compact mode used **55,530 tokens instead of 122,361** for annotated Markdown, retaining all 2,039 indexed paragraphs. That’s **54.6% less document context** without selecting excerpts.
+
+Use `auto` with the available document budget to read everything that fits in one response or page through larger contracts. Use `full` to explicitly request the whole indexed document, or search for a specific clause when the task is narrow. [Session tools and examples](docs/api.md#compact-contract-sessions)
+
 ## Install and quickstart
 
 You’ll need **Node.js 20+**, **npm** and the **[.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0)**. The .NET tools restore their NuGet dependencies on first use.
