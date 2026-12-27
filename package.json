@@ -1,6 +1,6 @@
 {
   "name": "reality-ai-mcp",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "An MCP server for converting, reviewing, and safely redlining Microsoft Word documents.",
   "type": "module",
   "bin": {
