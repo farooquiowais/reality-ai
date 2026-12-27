@@ -4,6 +4,17 @@ All notable changes to this project are documented here. This project follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and uses
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.2.1] - 2026-12-27
+
+### Added
+
+- Windows PowerShell quickstart, an automated path-with-spaces smoke check and Windows CI coverage.
+- Regression coverage for one shared header referenced by multiple Word sections.
+
+### Changed
+
+- Removed the temporary npm availability note from the README now that `0.2.0` is published.
+
 ## [0.2.0] - 2026-12-27
 
 ### Added
@@ -76,6 +87,7 @@ All notable changes to this project are documented here. This project follows
 - Replaced the Ubuntu-only conversion scaffolder with a wrapper around the
   checked-in conversion and validation pipeline.
 
+[0.2.1]: https://github.com/farooquiowais/reality-ai/releases/tag/v0.2.1
 [0.2.0]: https://github.com/farooquiowais/reality-ai/compare/v0.1.3...v0.2.0
 [0.1.3]: https://github.com/farooquiowais/reality-ai/releases/tag/v0.1.3
 [0.1.2]: https://github.com/farooquiowais/reality-ai/releases/tag/v0.1.2

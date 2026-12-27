@@ -88,8 +88,6 @@ Open Codex in the checkout and try the [document review skill](.agents/skills/do
 
 ### Start the published npm server
 
-The npm `latest` tag is currently **0.1.3**, which supports body-paragraph edits and comments. Compact sessions, previews, table editing and header/footer tracked revisions are in `master`/GitHub release `v0.2.0`; use the source quickstart above until that version is published to npm. [Check the published version](https://www.npmjs.com/package/reality-ai-mcp).
-
 ```sh
 npx --yes reality-ai-mcp
 ```
