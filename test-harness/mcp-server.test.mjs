@@ -7,6 +7,7 @@ import test from "node:test";
 
 const testDirectory = path.dirname(fileURLToPath(import.meta.url));
 const repositoryRoot = path.resolve(testDirectory, "..");
+const pkg = JSON.parse(await readFile(path.join(repositoryRoot, "package.json"), "utf8"));
 const serverEntry = path.join(
   repositoryRoot,
   "reality-ai-mcp",
@@ -45,7 +46,7 @@ function handshakeMessages(request) {
       params: {
         protocolVersion: "2024-11-05",
         capabilities: {},
-        clientInfo: { name: "reality-ai-test", version: "0.1.0" },
+        clientInfo: { name: "reality-ai-test", version: pkg.version },
       },
     },
     {
@@ -74,7 +75,7 @@ test("MCP CLI starts and advertises both document tools", () => {
 
   assert.ok(initializeResponse?.result?.serverInfo);
   assert.equal(initializeResponse.result.serverInfo.name, "reality-ai-mcp");
-  assert.equal(initializeResponse.result.serverInfo.version, "0.1.3");
+  assert.equal(initializeResponse.result.serverInfo.version, pkg.version);
   assert.deepEqual(
     toolsResponse?.result?.tools.map((tool) => tool.name).sort(),
     ["apply_edits_to_docx", "read_docx_for_analysis"],

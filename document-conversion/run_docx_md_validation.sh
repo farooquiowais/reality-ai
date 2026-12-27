@@ -59,7 +59,7 @@ process_document() {
     local log_file="$versioned_out_dir/all_validation_logs.txt"
 
     # Wrap the entire execution in { ... } to pipe to tee
-    {
+    (
         exec > >(tee "$log_file") 2>&1
 
         echo "================================================================="
@@ -121,7 +121,7 @@ process_document() {
             jq -r '.entries | sort_by(.id) | .[].text' ./*.actual.json > actual_texts.txt
             check_diff planned_texts.txt actual_texts.txt
 
-            rm *.txt # Clean up temp files
+            rm planned_ids.txt actual_ids.txt sidecar_ids.txt md_ids.txt planned_texts.txt actual_texts.txt
         )
         echo "✅ Validation Stage 1 (Bookmarks) passed!"
 
@@ -143,7 +143,7 @@ process_document() {
             # It maps each item in the array to the length of its .comments array,
             # then adds those lengths together.
             local actual_count
-            actual_count=$(jq 'map(.comments | length) | add' ./*.planned_context.json)
+            actual_count=$(jq '[.[].comments[].comment_id] | unique | length' ./*.planned_context.json)
             # +++ END JQ FIX +++
 
             echo "    - Expected comments (from docx): $expected_count"
@@ -160,7 +160,7 @@ process_document() {
         echo "--- Finished Processing: $filename_only ---"
         echo ""
 
-    }
+    )
 }
 
 # --- Script Entry Point ---

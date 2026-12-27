@@ -49,33 +49,22 @@ public static class Utilities
     }
 }
 
-public class OperationLogger : IDisposable
+public class OperationLogger
 {
-    private readonly string? _logPath;
-    private readonly List<LogEntry> _logEntries = new();
-
-    public OperationLogger(string? logPath)
-    {
-        _logPath = logPath;
-    }
+    public List<LogEntry> Entries { get; } = new();
 
     public void Log(LogEntry entry, System.Diagnostics.Stopwatch stopwatch)
     {
         entry.DurationMs = stopwatch.ElapsedMilliseconds;
-        _logEntries.Add(entry);
+        Entries.Add(entry);
     }
 
-    public void WriteLog()
+    public void WriteLog(string? path)
     {
-        if (string.IsNullOrEmpty(_logPath)) return;
+        if (string.IsNullOrEmpty(path)) return;
         var options = new JsonSerializerOptions { DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull };
-        var jsonLines = _logEntries.Select(entry => JsonSerializer.Serialize(entry, options));
-        File.WriteAllLines(_logPath, jsonLines);
-    }
-
-    public void Dispose()
-    {
-        WriteLog();
+        using var log = new StreamWriter(File.Open(path, FileMode.CreateNew, FileAccess.Write));
+        foreach (var entry in Entries) log.WriteLine(JsonSerializer.Serialize(entry, options));
     }
 }
 

@@ -3,7 +3,12 @@ using System.Text.Json.Serialization;
 namespace ApplyOps.Models;
 
 // --- Main File Structures ---
-public class SidecarFile { public Dictionary<string, TargetLocation> Index { get; set; } = new(); }
+public class SidecarFile
+{
+    public required Dictionary<string, TargetLocation> Index { get; set; }
+    public string? BookmarkedSha256 { get; set; }
+    public string? SourceSha256 { get; set; }
+}
 public class OpsFile { public List<Operation> Ops { get; set; } = new(); public OpMeta? Meta { get; set; } }
 
 // --- Operation Details ---
@@ -20,7 +25,8 @@ public class Operation
 }
 
 public class OpMeta { public string? Author { get; set; } public string? Reason { get; set; } }
-public class TargetLocation { public string Kind { get; set; } = ""; public int SectionIndex { get; set; } public int ParagraphIndex { get; set; } }
+public record TargetLocation(string Kind, int SectionIndex, int ParagraphIndex,
+    string? Part, string? Region, RealityAi.Cell[]? Cells);
 public class Match { public required string Text { get; set; } public int Occurrence { get; set; } = 1; }
 
 // --- Enums for Operation Types ---
@@ -33,6 +39,7 @@ public enum CommentScope { paragraph, span }
 // --- Logging Structure ---
 public class LogEntry
 {
+    public int Index { get; init; }
     public string Id { get; set; } = "";
     public OperationType Type { get; set; }
     public string Status { get; set; } = "rejected";

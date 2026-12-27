@@ -1,4 +1,6 @@
 node_modules/
+*.tgz
+*_transformed_*.docx
 **/bin/
 **/obj/
 reality-ai-mcp/dist/

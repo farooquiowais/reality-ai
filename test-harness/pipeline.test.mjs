@@ -11,6 +11,7 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import test from "node:test";
+import { openDoc, nodes, attr } from "./documents.mjs";
 
 const testDirectory = path.dirname(fileURLToPath(import.meta.url));
 const repositoryRoot = path.resolve(testDirectory, "..");
@@ -119,9 +120,16 @@ test(
         plannedIds,
       );
 
-      const paragraphEntries = planned.entries.filter((entry) =>
-        entry.id.startsWith("BMK_P_"),
-      );
+      // This template begins with many pending revisions. Select ordinary text
+      // paragraphs for the five happy paths; the fidelity suite exercises refusals.
+      const xml = (await openDoc(bookmarkedPath))("document");
+      const editable = new Set(nodes(xml, "bookmarkStart").filter(b => {
+        const p = b.parentNode;
+        return p.localName === "p" && nodes(p, "t").length > 0 &&
+          Array.from(p.childNodes).every(e => e.nodeType !== 1 || ["pPr", "bookmarkStart", "bookmarkEnd", "r"].includes(e.localName)) &&
+          nodes(p, "r").every(r => Array.from(r.childNodes).every(e => e.nodeType !== 1 || ["rPr", "t"].includes(e.localName)));
+      }).map(b => attr(b, "name")));
+      const paragraphEntries = planned.entries.filter(e => e.id.startsWith("BMK_P_") && editable.has(e.id));
       assert.ok(
         paragraphEntries.length >= 5,
         "sample needs five paragraph bookmarks for operation coverage",

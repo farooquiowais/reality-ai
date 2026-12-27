@@ -1,377 +1,178 @@
+using System.Diagnostics;
 using ApplyOps.Models;
-using DiffPlex.DiffBuilder;
-using DiffPlex.DiffBuilder.Model;
 using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Wordprocessing;
-using System.Diagnostics;
-using System.Text; // +++ ADD THIS +++
+using RealityAi;
 
 namespace ApplyOps;
 
-public class DocxEditor
+public sealed class DocxEditor
 {
-    private readonly WordprocessingDocument _doc;
-    private readonly MainDocumentPart _mainPart;
-    private readonly Dictionary<string, TargetLocation> _index;
-    private readonly OpsFile _ops;
-    private readonly OperationLogger _logger;
-    private readonly Body _mainBody;
-    private int _commentIdCounter;
+    private readonly MainDocumentPart main;
+    private readonly SidecarFile sidecar;
+    private readonly OpsFile ops;
+    private readonly OperationLogger logger;
+    private readonly Dictionary<string, (string Part, Paragraph Paragraph)> targets = new();
+    private readonly string author;
+    private int commentId;
+    private int revisionId;
 
     public DocxEditor(WordprocessingDocument doc, SidecarFile sidecar, OpsFile ops, OperationLogger logger)
     {
-        _doc = doc;
-        _mainPart = doc.MainDocumentPart ?? throw new ArgumentNullException(nameof(doc.MainDocumentPart));
-        _mainBody = _mainPart.Document.Body ?? throw new InvalidOperationException("Document body is null.");
-        _index = sidecar.Index;
-        _ops = ops;
-        _logger = logger;
-        _commentIdCounter = GetMaxExistingCommentId() + 1;
+        main = doc.MainDocumentPart ?? throw new InvalidDataException("Missing main part.");
+        this.sidecar = sidecar;
+        this.ops = ops;
+        this.logger = logger;
+        author = ops.Meta?.Author ?? "Reality AI";
+        commentId = main.WordprocessingCommentsPart?.Comments?.Elements<Comment>()
+            .Select(c => int.TryParse(c.Id?.Value, out int n) ? n : 0).DefaultIfEmpty().Max() ?? 0;
+        foreach (var story in Story.All(main))
+        {
+            foreach (var p in story.Paragraphs)
+                foreach (var bookmark in p.Elements<BookmarkStart>())
+                    if (bookmark.Name?.Value is string id && sidecar.Index.ContainsKey(id)
+                        && !targets.TryAdd(id, (story.Part, p)))
+                        throw new InvalidDataException("Ambiguous bookmark in input document.");
+
+            // Leave existing IDs (including paired move ranges) intact.
+            foreach (var e in story.Root.Descendants().Where(e => e.HasAttributes))
+                foreach (var a in e.GetAttributes())
+                    if (a.LocalName == "id" && int.TryParse(a.Value, out int n)) revisionId = Math.Max(revisionId, n);
+        }
     }
 
-    // +++ NEW HELPER +++
-    // This logic is an EXACT COPY of the ParaText method from IrBuilder.cs.
-    // This ensures that the text we search in is IDENTICAL to the text
-    // the AI saw when it generated the ops.json. This fixes the span match bug.
-    private string GetParagraphTextForMatching(Paragraph p)
-    {
-        var sb = new StringBuilder();
-        foreach (var t in p.Descendants<Text>())
-        {
-            // Do not include text that is marked for deletion
-            if (t.Ancestors<DeletedRun>().Any() || t.Ancestors<DeletedText>().Any())
-                continue;
-            sb.Append(t.Text);
-        }
-        return sb.ToString();
-    }
-    // +++ END NEW HELPER +++
+    private string NextId() => checked(++revisionId).ToString();
 
     public void ApplyOperations()
     {
-        var invalidOps = _ops.Ops.Where(op => !_index.ContainsKey(op.Id)).ToList();
-        foreach (var op in invalidOps)
+        for (int i = 0; i < ops.Ops.Count; i++)
         {
-            var stopwatch = Stopwatch.StartNew();
-            var logEntry = new LogEntry { Id = op.Id, Type = op.Type, Status = "rejected", Reason = "Bookmark ID not found in sidecar index." };
-            _logger.Log(logEntry, stopwatch);
-        }
-
-        var validOps = _ops.Ops.Where(op => _index.ContainsKey(op.Id)).ToList();
-        foreach (var op in validOps)
-        {
-            ProcessOperation(op);
-        }
-    }
-
-    private void ProcessOperation(Operation op)
-    {
-        var stopwatch = Stopwatch.StartNew();
-        var logEntry = new LogEntry { Id = op.Id, Type = op.Type };
-
-        // +++ LOGGING FIX (from previous step) +++
-        logEntry.ResolvedTarget = _index[op.Id];
-
-        var p = GetParagraphByBookmark(op.Id);
-        if (p == null)
-        {
-            logEntry.Reason = "Target paragraph with bookmark not found in the document.";
-            logEntry.Status = "rejected";
-            _logger.Log(logEntry, stopwatch);
-            return;
-        }
-
-        bool success = op.Type switch
-        {
-            OperationType.DELETE_PARAGRAPH => DeleteParagraph(op, p, logEntry),
-            OperationType.INSERT => InsertParagraph(op, p, logEntry),
-            OperationType.REWRITE_PARAGRAPH => RewriteParagraph(op, p, logEntry),
-            OperationType.COMMENT => CommentOnParagraph(op, p, logEntry),
-            _ => false
-        };
-
-        if (success) logEntry.Status = "applied";
-        _logger.Log(logEntry, stopwatch);
-    }
-
-    private bool DeleteParagraph(Operation op, Paragraph p, LogEntry logEntry)
-    {
-        var runsToPreserve = p.Elements<Run>().Select(r => r.CloneNode(true)).ToList();
-        p.RemoveAllChildren<Run>();
-
-        var deletedRun = new DeletedRun { Author = _ops.Meta?.Author, Date = DateTime.UtcNow };
-        foreach (var run in runsToPreserve) deletedRun.Append(run);
-        p.Append(deletedRun);
-
-        if (!string.IsNullOrEmpty(op.Comment)) AddCommentToElement(deletedRun, op.Comment);
-        return true;
-    }
-
-    private bool InsertParagraph(Operation op, Paragraph anchorPara, LogEntry logEntry)
-    {
-        if (string.IsNullOrEmpty(op.Text))
-        {
-            logEntry.Reason = "Text is required for INSERT operation.";
-            logEntry.Status = "rejected";
-            return false;
-        }
-
-        InsertPosition position = InsertPosition.after; // Default
-        if (!string.IsNullOrEmpty(op.Position) && !Enum.TryParse(op.Position, true, out position))
-        {
-             logEntry.Reason = $"Invalid insert position: '{op.Position}'. Must be 'before' or 'after'.";
-             logEntry.Status = "rejected";
-             return false;
-        }
-
-        var inheritedRunProps = anchorPara.Elements<Run>().FirstOrDefault()?.RunProperties?.CloneNode(true) as RunProperties;
-        var inheritedParaProps = anchorPara.ParagraphProperties?.CloneNode(true) as ParagraphProperties;
-        var newPara = CreateTrackedParagraph(op.Text, _ops.Meta, inheritedParaProps, inheritedRunProps);
-        
-        if (position == InsertPosition.before) anchorPara.InsertBeforeSelf(newPara);
-        else anchorPara.InsertAfterSelf(newPara);
-        
-        if (!string.IsNullOrEmpty(op.Comment)) AddCommentToElement(newPara, op.Comment);
-        return true;
-    }
-
-    // +++ STYLE-FLATTENING BUG FIX (from previous step) +++
-    private bool RewriteParagraph(Operation op, Paragraph p, LogEntry logEntry)
-    {
-        if (string.IsNullOrEmpty(op.NewText))
-        {
-            logEntry.Reason = "newText is required for REWRITE_PARAGRAPH.";
-            logEntry.Status = "rejected";
-            return false;
-        }
-
-        var runProps = p.Elements<Run>().FirstOrDefault()?.RunProperties?.CloneNode(true) as RunProperties;
-        var childrenToMove = p.Elements().Where(e => !(e is ParagraphProperties)).ToList();
-        
-        foreach (var child in childrenToMove)
-        {
-            child.Remove();
-            var deletedRun = new DeletedRun(child.CloneNode(true)) 
-            { 
-                Author = _ops.Meta?.Author, 
-                Date = DateTime.UtcNow 
-            };
-            p.Append(deletedRun);
-        }
-
-        var newRun = new Run(new Text(op.NewText) { Space = SpaceProcessingModeValues.Preserve });
-        if (runProps != null)
-        {
-            newRun.PrependChild(runProps.CloneNode(true));
-        }
-
-        var insertedRun = new InsertedRun(newRun)
-        {
-            Author = _ops.Meta?.Author,
-            Date = DateTime.UtcNow
-        };
-        p.Append(insertedRun);
-
-        if (!string.IsNullOrEmpty(op.Comment))
-        {
-            AddCommentToElement(p, op.Comment);
-        }
-
-        logEntry.DiffStats = null; 
-        return true;
-    }
-    // +++ END STYLE-FLATTENING BUG FIX +++
-
-    private bool CommentOnParagraph(Operation op, Paragraph p, LogEntry logEntry)
-    {
-        if (string.IsNullOrEmpty(op.Comment))
-        {
-             logEntry.Reason = "Comment text is required for COMMENT operation.";
-             logEntry.Status = "rejected";
-             return false;
-        }
-        
-        if (op.Scope == CommentScope.span && op.Match != null)
-        {
-            return ApplySpanComment(p, op.Match, op.Comment, logEntry);
-        }
-        
-        AddCommentToElement(p, op.Comment);
-        return true;
-    }
-    
-    private bool ApplySpanComment(Paragraph p, Match match, string commentText, LogEntry logEntry)
-    {
-        // +++ SPAN MATCH BUG FIX +++
-        // We no longer use p.InnerText. We use our new "smart" helper.
-        string paragraphText = GetParagraphTextForMatching(p);
-        // +++ END BUG FIX +++
-
-        int startIndex = -1;
-        for (int i = 0; i < match.Occurrence; i++)
-        {
-            startIndex = paragraphText.IndexOf(match.Text, startIndex + 1, StringComparison.Ordinal);
-            if (startIndex == -1)
+            var watch = Stopwatch.StartNew();
+            var op = ops.Ops[i];
+            var entry = new LogEntry { Id = op.Id, Type = op.Type, Index = i };
+            if (string.IsNullOrWhiteSpace(op.Id) || !sidecar.Index.TryGetValue(op.Id, out var location))
+                entry.Reason = "Bookmark ID not found in sidecar index.";
+            else if (!targets.TryGetValue(op.Id, out var target) || target.Part != (location.Part ?? main.Uri.ToString()))
+                entry.Reason = "Bookmark not found in the indexed document part.";
+            else if (target.Part != main.Uri.ToString() && (op.Type == OperationType.COMMENT || !string.IsNullOrEmpty(op.Comment)))
+                entry.Reason = "Word comments require a main-document anchor. For headers or footers use tracked edits without Comment.";
+            else
             {
-                logEntry.Reason = $"Match text '{match.Text}' not found for occurrence {match.Occurrence}.";
-                return false;
+                entry.ResolvedTarget = location;
+                entry.Reason = Apply(op, target.Paragraph, entry);
+                if (entry.Reason == null) entry.Status = "applied";
             }
+            logger.Log(entry, watch);
         }
-        int endIndex = startIndex + match.Text.Length;
+    }
 
-        // +++ SPAN MATCH BUG FIX +++
-        // We must filter our text nodes the same way our text getter does
-        var textNodes = p.Descendants<Text>()
-            .Where(t => !t.Ancestors<DeletedRun>().Any() && !t.Ancestors<DeletedText>().Any())
-            .ToList();
-        // +++ END BUG FIX +++
-            
-        int charCount = 0;
-        Text? startNode = null;
-        Text? endNode = null;
-        int relativeStartIndex = 0;
-        int relativeEndIndex = 0;
-
-        foreach (var textNode in textNodes)
+    // A rejected operation must not mutate the working copy.
+    private string? Apply(Operation op, Paragraph p, LogEntry entry)
+    {
+        if (op.Type != OperationType.COMMENT && (op.Match != null || op.Scope == CommentScope.span))
+            return "Only comments support span targeting.";
+        if (op.Type == OperationType.COMMENT && op.Scope != CommentScope.span && op.Match != null)
+            return "Match requires a span comment.";
+        switch (op.Type)
         {
-            int nodeLength = textNode.Text.Length;
-            if (startNode == null && charCount + nodeLength > startIndex)
-            {
-                startNode = textNode;
-                relativeStartIndex = startIndex - charCount;
-            }
-            if (endNode == null && charCount + nodeLength >= endIndex)
-            {
-                endNode = textNode;
-                relativeEndIndex = endIndex - charCount;
+            case OperationType.COMMENT:
+                if (string.IsNullOrWhiteSpace(op.Comment)) return "Comment text is required.";
+                if (op.Scope != CommentScope.span) { CommentParagraph(p, op.Comment); return null; }
+                if (op.Match == null || string.IsNullOrWhiteSpace(op.Match.Text) || op.Match.Occurrence < 1)
+                    return "A span needs Match.Text and a positive Occurrence.";
+                return CommentSpan(p, op.Match, op.Comment);
+
+            case OperationType.INSERT:
+                if (string.IsNullOrWhiteSpace(op.Text)) return "Text is required for INSERT.";
+                if (!Enum.TryParse<InsertPosition>(op.Position ?? "after", true, out var position) || !Enum.IsDefined(position))
+                    return "Position must be before or after.";
+                var props = (ParagraphProperties?)p.ParagraphProperties?.CloneNode(true) ?? new();
+                props.RemoveAllChildren<SectionProperties>();
+                props.RemoveAllChildren<ParagraphPropertiesChange>();
+                props.ParagraphMarkRunProperties = null;
+                var inserted = new Paragraph(props, Revision(RunText.Make(p.Elements<Run>().FirstOrDefault(), op.Text), false));
+                MarkParagraph(inserted, false);
+                if (position == InsertPosition.before) p.InsertBeforeSelf(inserted);
+                else p.InsertAfterSelf(inserted);
+                p = inserted;
                 break;
-            }
-            charCount += nodeLength;
+
+            case OperationType.REWRITE_PARAGRAPH:
+            case OperationType.DELETE_PARAGRAPH:
+                var delete = op.Type == OperationType.DELETE_PARAGRAPH;
+                if (!delete && string.IsNullOrWhiteSpace(op.NewText)) return "NewText is required for REWRITE_PARAGRAPH.";
+                if (delete && p.ParagraphProperties?.SectionProperties != null) return "Cannot remove a section boundary.";
+                if (!RunText.CanRewrite(p)) return "Paragraph contains complex markup or revisions; use COMMENT instead.";
+                var changes = RunText.Rewrite(p, delete ? "" : op.NewText!, Revision);
+                if (changes == 0) return "No text change requested.";
+                entry.DiffStats = new { changes };
+                if (delete) MarkParagraph(p, true);
+                break;
+
+            default: return "Unsupported operation type.";
         }
+        if (!string.IsNullOrWhiteSpace(op.Comment)) CommentParagraph(p, op.Comment);
+        return null;
+    }
 
-        if (startNode == null || endNode == null)
+    private OpenXmlElement Revision(Run run, bool remove) => remove
+        ? new DeletedRun(run) { Id = NextId(), Author = author, Date = DateTime.UtcNow }
+        : new InsertedRun(run) { Id = NextId(), Author = author, Date = DateTime.UtcNow };
+
+    private void MarkParagraph(Paragraph p, bool remove)
+    {
+        p.ParagraphProperties ??= new();
+        var mark = p.ParagraphProperties.ParagraphMarkRunProperties ??= new();
+        if (remove) mark.Deleted = new Deleted { Id = NextId(), Author = author, Date = DateTime.UtcNow };
+        else mark.Inserted = new Inserted { Id = NextId(), Author = author, Date = DateTime.UtcNow };
+    }
+
+    private string? CommentSpan(Paragraph p, Models.Match match, string comment)
+    {
+        var visible = Story.Visible(p).ToArray();
+        var range = new ReviewText(string.Concat(visible.Select(t => t.Text))).Find(match.Text, match.Occurrence);
+        if (range == null) return "Requested text occurrence not found.";
+        var (start, end) = range.Value;
+        int offset = 0;
+        var runs = new List<(Run Run, int Start, int End)>();
+        foreach (var group in visible.GroupBy(t => (Run)t.Parent!))
         {
-            logEntry.Reason = "Could not map match text to internal document structure (spans multiple complex nodes).";
-            return false;
-        }
-
-        var endRun = SplitRun(endNode, relativeEndIndex);
-        var startRun = SplitRun(startNode, relativeStartIndex);
-
-        List<Run> runsInRange = new List<Run>();
-        OpenXmlElement? current = startRun;
-        while (current != null && current != endRun.NextSibling())
-        {
-            if (current is Run run)
+            int next = offset + group.Sum(t => t.Text.Length);
+            if (next > start && offset < end)
             {
-                // We only want to add runs that are not part of a deletion
-                if (!run.Ancestors<DeletedRun>().Any())
-                {
-                    runsInRange.Add(run);
-                }
+                if (group.Key.Parent != p || !RunText.IsSimple(group.Key))
+                    return "Span intersects fields or revisions; use a paragraph comment.";
+                runs.Add((group.Key, offset, next));
             }
-            current = current.NextSibling();
+            offset = next;
         }
-
-        if (runsInRange.Any())
-        {
-            string commentId = (_commentIdCounter++).ToString();
-            var firstRun = runsInRange.First();
-            var lastRun = runsInRange.Last();
-
-            firstRun.InsertBeforeSelf(new CommentRangeStart() { Id = commentId });
-            lastRun.InsertAfterSelf(new CommentRangeEnd() { Id = commentId });
-            lastRun.InsertAfterSelf(new Run(new CommentReference() { Id = commentId }));
-            
-            AddCommentToPart(commentId, commentText);
-            return true;
-        }
-        
-        // This can happen if the matched text was inside a deleted run
-        if (!runsInRange.Any())
-        {
-            logEntry.Reason = "Match text was found, but it exists inside a deleted run and cannot be commented on.";
-            return false;
-        }
-
-        return false;
-    }
-    
-    private Run SplitRun(Text textNode, int splitIndex)
-    {
-        if (splitIndex <= 0) return (Run)textNode.Parent!;
-        if (splitIndex >= textNode.Text.Length) return (Run)textNode.Parent!;
-
-        var parentRun = (Run)textNode.Parent!;
-        var secondPartText = textNode.Text.Substring(splitIndex);
-        textNode.Text = textNode.Text.Remove(splitIndex);
-
-        // +++ SPAN COMMENT STYLING BUG FIX (from previous step) +++
-        var newRun = (Run)parentRun.CloneNode(true);
-        newRun.RemoveAllChildren<Text>();
-        newRun.Append(new Text(secondPartText) { Space = SpaceProcessingModeValues.Preserve });
-        
-        parentRun.InsertAfterSelf(newRun);
-        return newRun;
+        if (runs.Count == 0) return "Span has no visible text.";
+        var first = runs.First();
+        var last = runs.Last();
+        // End is exclusive. Split it first, keeping the left half as the last marked run.
+        if (end < last.End) RunText.Split(last.Run, end - last.Start);
+        var from = start == first.Start ? first.Run : RunText.Split(first.Run, start - first.Start);
+        AddComment(from, first.Run == last.Run ? from : last.Run, comment);
+        return null;
     }
 
-    private void AddCommentToElement(OpenXmlCompositeElement element, string commentText)
+    private void CommentParagraph(Paragraph p, string comment)
     {
-        string commentId = (_commentIdCounter++).ToString();
-        var parent = element.Parent ?? throw new InvalidOperationException("Cannot add comment to an element with no parent.");
-        var rangeStart = new CommentRangeStart() { Id = commentId };
-        var rangeEnd = new CommentRangeEnd() { Id = commentId };
-        var commentRef = new Run(new CommentReference() { Id = commentId });
-
-        if (element is Paragraph para)
-        {
-            para.Append(rangeStart, rangeEnd, commentRef);
-        }
-        else
-        {
-            element.InsertBeforeSelf(rangeStart);
-            element.InsertAfterSelf(rangeEnd);
-            element.InsertAfterSelf(commentRef);
-        }
-        AddCommentToPart(commentId, commentText);
+        var content = p.Elements().Where(e => e is Run or InsertedRun or DeletedRun or Hyperlink).ToArray();
+        if (content.Length == 0) content = [p.AppendChild(new Run())];
+        AddComment(content.First(), content.Last(), comment);
     }
 
-    private void AddCommentToPart(string commentId, string commentText)
+    private void AddComment(OpenXmlElement first, OpenXmlElement last, string text)
     {
-        var commentsPart = _mainPart.WordprocessingCommentsPart ?? _mainPart.AddNewPart<WordprocessingCommentsPart>();
-        if (commentsPart.Comments == null) commentsPart.Comments = new Comments();
-
-        var newComment = new Comment() { Id = commentId, Author = _ops.Meta?.Author, Date = DateTime.UtcNow };
-        newComment.Append(new Paragraph(new Run(new Text(commentText))));
-        commentsPart.Comments.Append(newComment);
-    }
-
-    private Paragraph? GetParagraphByBookmark(string bookmarkId)
-    {
-        return _mainBody.Descendants<BookmarkStart>()
-            .FirstOrDefault(b => b.Name == bookmarkId)?
-            .Ancestors<Paragraph>().FirstOrDefault();
-    }
-
-    private Paragraph CreateTrackedParagraph(string text, OpMeta? meta, ParagraphProperties? paraProps, RunProperties? runProps)
-    {
-        var p = new Paragraph();
-        if(paraProps != null) p.PrependChild(paraProps.CloneNode(true));
-        var run = new Run(new Text(text));
-        if (runProps != null) run.PrependChild(runProps.CloneNode(true));
-        var insertedRun = new InsertedRun(run) { Author = meta?.Author, Date = DateTime.UtcNow };
-        p.Append(insertedRun);
-        return p;
-    }
-
-    private int GetMaxExistingCommentId()
-    {
-        var commentsPart = _mainPart.WordprocessingCommentsPart;
-        if (commentsPart?.Comments == null) return 0;
-        return commentsPart.Comments.Descendants<Comment>()
-            .Select(c => int.TryParse(c.Id?.Value, out int id) ? id : 0)
-            .DefaultIfEmpty(0)
-            .Max();
+        var id = checked(++commentId).ToString();
+        first.InsertBeforeSelf(new CommentRangeStart { Id = id });
+        var end = last.InsertAfterSelf(new CommentRangeEnd { Id = id });
+        end.InsertAfterSelf(new Run(new CommentReference { Id = id }));
+        var part = main.WordprocessingCommentsPart ?? main.AddNewPart<WordprocessingCommentsPart>();
+        part.Comments ??= new Comments();
+        part.Comments.Append(new Comment(new Paragraph(new Run(new Text(text))))
+            { Id = id, Author = author, Date = DateTime.UtcNow });
     }
 }
