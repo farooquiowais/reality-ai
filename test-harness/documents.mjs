@@ -38,7 +38,7 @@ const tricky = `<w:p>${numbered}<w:r><w:rPr><w:b/></w:rPr><w:t xml:space="preser
 
 // Self-contained OOXML with real part relationships, repeated clauses, page
 // boundaries, shared headers, numbering, revisions and an existing comment per page.
-export async function contract(file, pages = 2) {
+export async function contract(file, pages = 2, demo = false) {
   const each = fn => Array.from({ length: pages }, (_, i) => fn(i)).join("");
   const parts = {
     "[Content_Types].xml": `<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
@@ -55,6 +55,7 @@ export async function contract(file, pages = 2) {
     "word/footer1.xml": `<w:ftr ${namespaces}>${paragraph(shared)}${paragraph("Footer note")}</w:ftr>`,
     "word/comments.xml": `<w:comments ${namespaces}>${each(i => `<w:comment w:id="${i}" w:author="Fixture">${paragraph("Existing note")}</w:comment>`)}</w:comments>`,
   };
+  if (demo) parts['word/document.xml'] = `<w:document ${namespaces}><w:body>${each(i=>paragraph(`Schedule ${i+1}`)+table('Net 30 days'))}${section}</w:body></w:document>`;
   const entries = Object.fromEntries(Object.entries(parts).map(([key, xml]) => [key, strToU8(xml)]));
   await writeFile(file, zipSync(entries, { mtime: new Date(2020, 0, 1) }), { flag: "wx" });
 }

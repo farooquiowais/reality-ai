@@ -4,9 +4,12 @@ All notable changes to this project are documented here. This project follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and uses
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [0.2.0] - 2026-12-27
 
 ### Added
+
+- Compact full-document sessions, budgeted navigation, search and short edit references.
+- Reproducible browser preview of a table revision and margin comment.
 
 - Preview mode, ordered edit outcomes, coverage counts and Open XML checks before output.
 - Paragraphs inside nested/merged table cells and shared header/footer parts. Header/footer comments are rejected explicitly.
@@ -73,7 +76,7 @@ All notable changes to this project are documented here. This project follows
 - Replaced the Ubuntu-only conversion scaffolder with a wrapper around the
   checked-in conversion and validation pipeline.
 
-[Unreleased]: https://github.com/farooquiowais/reality-ai/compare/v0.1.3...HEAD
+[0.2.0]: https://github.com/farooquiowais/reality-ai/compare/v0.1.3...v0.2.0
 [0.1.3]: https://github.com/farooquiowais/reality-ai/releases/tag/v0.1.3
 [0.1.2]: https://github.com/farooquiowais/reality-ai/releases/tag/v0.1.2
 [0.1.1]: https://github.com/farooquiowais/reality-ai/releases/tag/v0.1.1

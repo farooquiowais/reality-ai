@@ -1,5 +1,11 @@
 # Test harness
 
+## Redline preview
+
+After `npm ci` and `npm run build`, run `node scripts/redline-preview.mjs` with Firefox on PATH. This generates a synthetic DOCX, changes the second table through MCP and renders the resulting revision text and comment in a browser preview at `docs/redline.png`. The preview groups both schedules together; it does not reproduce Word pagination or UI.
+
+## Tests
+
 Run the automated suite from the repository root:
 
 ```sh

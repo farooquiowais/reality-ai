@@ -11,6 +11,10 @@ Reality AI turns suggestions from Codex, Claude or OpenCode into **native Word c
 
 [Run the example](#install-and-quickstart) · [Connect Codex](docs/codex.md) · [Other MCP clients](#mcp-client-configuration) · [Document support](#document-support) · [Benchmarks](#tested-on-ubuntu-and-windows)
 
+![Schedule 2 payment term revised from 30 to 45 days with an explanatory margin comment](https://raw.githubusercontent.com/farooquiowais/reality-ai/master/docs/redline.png)
+
+*Browser preview of revisions and a comment extracted from a generated Word document. [Regenerate the example](test-harness/readme.md#redline-preview).*
+
 ## Two identical clauses. One change.
 
 Both schedules in a contract contain the same payment clause. You ask your agent:
@@ -50,7 +54,7 @@ You’ll need **Node.js 20+**, **npm** and the **[.NET 8 SDK](https://dotnet.mic
 
 ### Run the example without an API key
 
-The example uses `master`. Choose this version for word-level redlines, previews, per-edit results, schema checks and edits in tables, headers and footers. For basic body edits, [start the npm server](#start-the-published-npm-server).
+Run the example from source or [start the npm server](#start-the-published-npm-server) for use with an agent.
 
 ```sh
 git clone https://github.com/farooquiowais/reality-ai.git
@@ -82,7 +86,7 @@ Open Codex in the checkout and try the [document review skill](.agents/skills/do
 
 ### Start the published npm server
 
-[npm version 0.1.3](https://www.npmjs.com/package/reality-ai-mcp/v/0.1.3) supports comments and tracked edits in body paragraphs outside tables. Check its JSONL log to confirm which edits applied.
+Use version 0.2.0 or newer for compact sessions, previews, table edits and header/footer revisions. [Check the published version](https://www.npmjs.com/package/reality-ai-mcp).
 
 ```sh
 npx --yes reality-ai-mcp
