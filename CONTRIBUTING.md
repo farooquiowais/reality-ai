@@ -1,7 +1,8 @@
 # Contributing
 
 Issues and pull requests are welcome. For substantial changes, open an issue
-first to discuss scope and compatibility.
+first to discuss scope and compatibility. Do not report security
+vulnerabilities in public issues; follow [SECURITY.md](SECURITY.md) instead.
 
 ## Development prerequisites
 
@@ -12,7 +13,7 @@ first to discuss scope and compatibility.
 ## Set up
 
 ```sh
-git clone https://github.com/realityy-ai/reality-ai.git
+git clone https://github.com/farooquiowais/reality-ai.git
 cd reality-ai
 npm ci
 npm run build

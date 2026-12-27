@@ -4,7 +4,7 @@
   "description": "An MCP server for converting, reviewing, and safely redlining Microsoft Word documents.",
   "type": "module",
   "bin": {
-    "reality-ai-mcp": "./reality-ai-mcp/dist/index.js"
+    "reality-ai-mcp": "reality-ai-mcp/dist/index.js"
   },
   "files": [
     "reality-ai-mcp/dist/",

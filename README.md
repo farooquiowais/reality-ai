@@ -1,12 +1,17 @@
 # Reality AI
 
-[![CI](https://github.com/realityy-ai/reality-ai/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/realityy-ai/reality-ai/actions/workflows/ci.yml)
+[![CI](https://github.com/farooquiowais/reality-ai/actions/workflows/ci.yml/badge.svg?branch=master)](https://github.com/farooquiowais/reality-ai/actions/workflows/ci.yml)
+[![npm version](https://img.shields.io/npm/v/reality-ai-mcp)](https://www.npmjs.com/package/reality-ai-mcp)
+[![npm downloads](https://img.shields.io/npm/dm/reality-ai-mcp)](https://www.npmjs.com/package/reality-ai-mcp)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![Version: 0.1.0](https://img.shields.io/badge/version-v0.1.0-blue.svg)](CHANGELOG.md)
 
 **Reality AI turns Microsoft Word documents into traceable, AI-reviewable text and applies structured edits back as Word comments and tracked changes.** It is exposed to compatible AI clients through the Model Context Protocol (MCP).
 
-> **Release status:** prepared for the `v0.1.0` release. The npm package is not published until the release workflow is run for a matching version tag.
+## Why Reality AI?
+
+- **Native OpenXML anchors:** stable bookmarks target the actual paragraphs in your `.docx`, so edits land on the right clause without a lossy Markdown or PDF round-trip.
+- **Review-ready redlines:** comments and tracked insertions, rewrites, and deletions preserve surrounding styling and numbering and stay editable in Microsoft Word.
+- **Auditable by design:** sidecar validation and per-run logs record what was targeted and applied, giving legal reviewers a clear history of every change.
 
 ## What it does
 
@@ -50,16 +55,16 @@ The optional Bash scripts require Bash and their documented utilities. On Window
 
 ## Install and quickstart
 
-After `v0.1.0` is published to npm, start the MCP server with one command:
+Start the latest published MCP server with one command:
 
 ```sh
-npx --yes reality-ai-mcp@0.1.0
+npx --yes reality-ai-mcp
 ```
 
 The command runs as a stdio MCP server and waits for requests from the client. Keep the .NET 8 SDK installed so the document tools can run. To install it globally instead:
 
 ```sh
-npm install --global reality-ai-mcp@0.1.0
+npm install --global reality-ai-mcp
 reality-ai-mcp
 ```
 
@@ -76,7 +81,7 @@ npm start
 
 ## MCP client configuration
 
-Use the package command below after it is published. For local development, replace the `npx` command and arguments with `node` and the absolute path to `reality-ai-mcp/dist/index.js`.
+Use the package command below to launch the published server. For local development, replace the `npx` command and arguments with `node` and the absolute path to `reality-ai-mcp/dist/index.js`.
 
 ### Codex CLI
 
@@ -85,7 +90,7 @@ Codex stores MCP settings in TOML (not JSON), normally `~/.codex/config.toml`:
 ```toml
 [mcp_servers.reality_ai]
 command = "npx"
-args = ["--yes", "reality-ai-mcp@0.1.0"]
+args = ["--yes", "reality-ai-mcp"]
 startup_timeout_sec = 60
 tool_timeout_sec = 600
 ```
@@ -101,7 +106,7 @@ Add this to `opencode.json` or `opencode.jsonc`:
     "servers": {
       "reality-ai": {
         "type": "local",
-        "command": ["npx", "--yes", "reality-ai-mcp@0.1.0"],
+        "command": ["npx", "--yes", "reality-ai-mcp"],
         "timeout": {
           "startup": 60000,
           "execution": 600000
@@ -121,7 +126,7 @@ Both use an `mcpServers` JSON object. Add this entry to Claude Desktop's `claude
   "mcpServers": {
     "reality-ai": {
       "command": "npx",
-      "args": ["--yes", "reality-ai-mcp@0.1.0"]
+      "args": ["--yes", "reality-ai-mcp"]
     }
   }
 }
@@ -172,6 +177,10 @@ npm pack --dry-run    # Inspect the npm package contents
 ```
 
 The test harness uses a sample document from `examples/` and creates all generated files in the OS temporary directory. See [CONTRIBUTING.md](CONTRIBUTING.md) for the full workflow.
+
+## Security
+
+Treat every `.docx`, sidecar, operations file, and MCP request as untrusted input. For supported versions and private disclosure instructions, see [SECURITY.md](SECURITY.md).
 
 ## Legal and privacy note
 
