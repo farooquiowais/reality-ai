@@ -2,6 +2,16 @@
 
 These examples target `master`. Both tools use stdio. Parse the JSON string in `content[0].text`. Use the exact paths and IDs from a single read. Example placeholders below are not real bookmarks.
 
+## Compact contract sessions
+
+Call `open_document` with `{"filePath":"/absolute/path/to/contract.docx","mode":"auto","token_budget":32000}`. Use the same server process and returned `document_id` throughout. The budget is for content only, estimated with o200k_base. Choose the smaller of the client tool limit and free context after reserving room for history, JSON overhead, reasoning and the answer. The server cannot detect these limits.
+
+- `auto` (default 8,000 tokens) returns `full` if it fits, otherwise `page`. `full` without a budget is uncapped; an explicit insufficient budget returns an error rather than an excerpt. `outline` returns structural headings and section starts. Heading detection relies on Word styles.
+- `read_context` takes `document_id` and `mode`. For comprehensive review use `page`, copying `next_cursor` into `cursor` with the same budget until null. Pages never split a paragraph. Increase the budget for an oversized paragraph. `stats` reports `full_tokens`, `total`, `delivered` and `first_unread_cursor` (resume in page mode). Delivery does not prove the client retained or reviewed the text.
+- For selective reads use `section` with `section` from an `@` marker (omit `@`), `paragraphs` with `refs: ["P12"]`, `comments`, or `table` with `part`, `table` and optional `rows` and `cells` arrays. `T1R2C3` means table 1, row 2, physical cell 3. `search` takes `queries` (case-insensitive substring OR). `references` takes `refs` and optionally `queries` for defined terms: it looks for literal numbered English clause references and quoted terms, not exhaustive legal dependencies. Add `neighbors` for context. Follow cursors within the same selection.
+- `edit_document` takes `document_id`, `operations` and optional `dry_run`. Use only short IDs from this session, e.g. `Id: "P12"`. Preview first. Edit results use the underlying bookmark IDs and operation order. The same operation rules and file checks below apply.
+- `close_document` takes `document_id` and removes the temporary read directory. Redlines and edit logs remain. Sessions are process-local snapshots; reopen after file changes. The original two tools remain available.
+
 ## `read_docx_for_analysis`
 
 ```json
