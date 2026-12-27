@@ -6,7 +6,7 @@ vulnerabilities in public issues; follow [SECURITY.md](SECURITY.md) instead.
 
 ## Development prerequisites
 
-- Node.js 20+ and npm
+- Node.js 20+ and npm (CI uses Node 24)
 - .NET 8 SDK
 - Git
 
@@ -27,19 +27,24 @@ is used by this project.
 ```sh
 npm run lint
 npm run test-harness
+npm run eval
+npm run test:package
 npm pack --dry-run
 ```
 
-`test-harness` runs MCP startup/protocol checks and an end-to-end conversion and
-redline test against a privacy-edited sample DOCX. Test artifacts are written
-to the operating system's temporary directory, not into the repository.
+`test-harness` runs protocol, DOCX and round-trip tests. The evaluation checks
+duplicate-clause targeting. The package check installs a real tarball and tests
+both tools. Test documents live in the OS temporary directory. For a starting
+point, see [good first issues](https://github.com/farooquiowais/reality-ai/issues?q=is%3Aopen+label%3A%22good+first+issue%22)
+and [architecture](docs/architecture.md). For performance work, run
+`npm run benchmark` and include environment details with results.
 
 The shell convenience scripts need Bash. On Windows, use Git Bash or WSL; the
 Node MCP CLI and .NET tools run natively on Windows.
 
 ## Pull requests
 
-1. Create a focused branch from `main`.
+1. Fork the project and create a focused branch from `master`.
 2. Make the smallest change that addresses the issue and update relevant docs.
 3. Run the validation commands above on your change.
 4. Open a pull request using the repository template. Describe behavior changes,
@@ -49,8 +54,5 @@ Do not commit generated `bin/`, `obj/`, `dist/`, or document output files.
 
 ## Release maintainers
 
-The `.github/workflows/publish.yml` workflow runs for `v*` tags, verifies the
-tag matches `package.json`, runs the test harness, and publishes to npm with
-provenance. Before tagging, configure npm Trusted Publishing for this GitHub
-repository and the `publish.yml` workflow, and make the package's npm
-permissions public. Do not add an npm token to repository secrets.
+See the [maintainer guide](docs/maintainers.md) for dependency maintenance,
+release rehearsals, trusted publishing and recovery.

@@ -32,7 +32,8 @@ namespace ClippitDocTool
                         Console.WriteLine($"Wrote Sidecar: {outSidecar}");
                         Console.WriteLine($"Wrote Bookmarked DOCX: {outBookmarkedDocx}");
                         Console.WriteLine($"Wrote Planned: {outPlanned}");
-                        Console.WriteLine($"Wrote Planned Context: {outPlannedContext}"); 
+                        Console.WriteLine($"Wrote Planned Context: {outPlannedContext}");
+                        Console.WriteLine(System.Text.Json.JsonSerializer.Serialize(new { peakBytes = System.Diagnostics.Process.GetCurrentProcess().PeakWorkingSet64 }));
                         return;
                     }
                     catch (Exception ex)

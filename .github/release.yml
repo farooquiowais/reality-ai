@@ -1,0 +1,10 @@
+changelog:
+  categories:
+    - title: Document fidelity and tools
+      labels: [enhancement, bug]
+    - title: Developer guides
+      labels: [documentation]
+    - title: Dependencies
+      labels: [dependencies]
+    - title: Other changes
+      labels: ['*']

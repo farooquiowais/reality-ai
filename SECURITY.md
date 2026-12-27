@@ -8,8 +8,8 @@ We take the security of that boundary seriously.
 
 | Version | Supported |
 | --- | --- |
-| 0.1.x (latest: 0.1.2) | Yes |
-| < 0.1.0 | No |
+| Latest published npm version | Yes |
+| Earlier versions | Upgrade first |
 
 Security fixes are made against the latest published release.
 

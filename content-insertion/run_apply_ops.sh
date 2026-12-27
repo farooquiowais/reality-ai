@@ -69,14 +69,16 @@ FINAL_LOG_PATH="$VERSIONED_FINAL_DIR/${BASENAME_NO_EXT}.log"
 # --- Stage 3: Run the Content Insertion Tool ---
 echo "==> Applying operations from '$(basename "$OPS_PATH")'..."
 # Note: We use the '--project' flag to ensure it runs without ambiguity
-dotnet run --project "$APPLYOPS_PROJ/apply-ops.csproj" -- --input "$BOOKMARKED_DOCX_PATH" \
+dotnet run --project "$APPLYOPS_PROJ/apply-ops.csproj" -c Release --no-build -- --input "$BOOKMARKED_DOCX_PATH" \
   --sidecar "$SIDECAR_PATH" \
   --ops "$OPS_PATH" \
   --out-redline "$FINAL_OUTPUT_DOCX_PATH" \
   --log "$FINAL_LOG_PATH"
 
-echo ""
-echo "✅✅✅ Process complete! ✅✅✅"
+if [[ ! -f "$FINAL_OUTPUT_DOCX_PATH" ]]; then
+  echo "No operations applied. See $FINAL_LOG_PATH" >&2
+  exit 2
+fi
 echo "Final transformed document: $FINAL_OUTPUT_DOCX_PATH"
 echo "Log file: $FINAL_LOG_PATH"
 

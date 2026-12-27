@@ -1,0 +1,19 @@
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule: { interval: weekly }
+    groups:
+      compatible:
+        update-types: [minor, patch]
+  - package-ecosystem: nuget
+    directories:
+      - /document-conversion/docx-md-bookmarks
+      - /content-insertion/apply-ops
+    schedule: { interval: weekly }
+    groups:
+      compatible:
+        update-types: [minor, patch]
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: weekly }

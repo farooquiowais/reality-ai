@@ -1,6 +1,8 @@
 using System;
 using System.CommandLine;
 using System.Diagnostics;
+using System.Text.Json;
+using RealityAi;
 using ApplyOps;
 using DocumentFormat.OpenXml.Packaging;
 
@@ -23,8 +25,10 @@ var opsPathOption = new Option<string>(
 
 var outRedlineOption = new Option<FileInfo>(
     aliases: new[] { "--out-redline", "-r" },
-    description: "Output DOCX file with tracked changes.")
-    { IsRequired = true };
+    description: "New DOCX file with tracked changes (required unless --dry-run).");
+
+var dryRunOption = new Option<bool>("--dry-run", "Simulate edits and validate without writing a DOCX.");
+var sourceOption = new Option<FileInfo?>("--source", "Original DOCX for stale-input and schema checks.");
 
 var logOption = new Option<FileInfo?>(
     aliases: new[] { "--log", "-l" },
@@ -47,6 +51,8 @@ rootCommand.AddOption(outRedlineOption);
 rootCommand.AddOption(logOption);
 rootCommand.AddOption(finalizeOption);
 rootCommand.AddOption(outFinalOption);
+rootCommand.AddOption(dryRunOption);
+rootCommand.AddOption(sourceOption);
 
 rootCommand.SetHandler((context) =>
 {
@@ -56,13 +62,14 @@ rootCommand.SetHandler((context) =>
     var inputFile = parseResult.GetValueForOption(inputOption)!;
     var sidecarFile = parseResult.GetValueForOption(sidecarOption)!;
     var opsPath = parseResult.GetValueForOption(opsPathOption)!;
-    var outRedlineFile = parseResult.GetValueForOption(outRedlineOption)!;
+    var outRedlineFile = parseResult.GetValueForOption(outRedlineOption);
+    var dryRun = parseResult.GetValueForOption(dryRunOption);
+    var source = parseResult.GetValueForOption(sourceOption);
     var logFile = parseResult.GetValueForOption(logOption);
     var finalizeAction = parseResult.GetValueForOption(finalizeOption);
     var outFinalFile = parseResult.GetValueForOption(outFinalOption);
     
-    // Use a logger that we can dispose of correctly.
-    using var logger = new OperationLogger(logFile?.FullName);
+    var logger = new OperationLogger();
 
     try
     {
@@ -70,55 +77,51 @@ rootCommand.SetHandler((context) =>
         var sidecar = Utilities.LoadSidecar(sidecarFile.FullName);
         var ops = Utilities.LoadOps(opsPath);
 
-        if (sidecar == null || ops == null)
-        {
-             Console.Error.WriteLine("Error: Could not load sidecar or ops file(s). Check paths and file format.");
-             context.ExitCode = 1;
-             return;
-        }
+        if (!dryRun && outRedlineFile == null) throw new ArgumentException("--out-redline is required.");
+        if (finalizeAction != null && (outFinalFile == null || dryRun))
+            throw new ArgumentException("--finalize requires --out-final and a real redline.");
+        if (source != null && Story.Digest(source.FullName) != sidecar.SourceSha256)
+            throw new InvalidDataException("Original has changed or sidecar is stale. Read the DOCX again.");
+        if (sidecar.BookmarkedSha256 != null && Story.Digest(inputFile.FullName) != sidecar.BookmarkedSha256)
+            throw new InvalidDataException("Bookmarked DOCX and sidecar do not match. Read the DOCX again.");
+        if (ops.Ops.Count == 0) throw new ArgumentException("Specify at least one operation.");
 
-        // --- Create Redline Document ---
-        Console.WriteLine($"Creating redline document: {outRedlineFile.FullName}");
-        File.Copy(inputFile.FullName, outRedlineFile.FullName, true);
-
-        using (var doc = WordprocessingDocument.Open(outRedlineFile.FullName, true))
+        var checks = new SchemaCheck(source?.FullName ?? inputFile.FullName);
+        using var staging = new MemoryStream();
+        using (var input = inputFile.OpenRead()) input.CopyTo(staging);
+        staging.Position = 0;
+        using (var doc = WordprocessingDocument.Open(staging, true))
         {
             var editor = new DocxEditor(doc, sidecar, ops, logger);
             editor.ApplyOperations();
-
-            // +++ THIS IS THE FIX +++
-            // This runs *after* all edits are done, but *before* saving.
-            // It fixes all Boolean, Integer, and duplicate/missing ID errors.
-            Console.WriteLine("Applying final MS Word compliance sanitization...");
-            DocxSanitizer.Sanitize(doc);
-        } // The document is saved here when the 'using' block ends
-
-        // --- Finalize Document (Optional) ---
-        if (!string.IsNullOrEmpty(finalizeAction))
+        }
+        var outputErrors = checks.Verify(staging);
+        var applied = logger.Entries.Count(e => e.Status == "applied");
+        if (dryRun)
+            foreach (var entry in logger.Entries.Where(e => e.Status == "applied")) entry.Status = "would_apply";
+        logger.WriteLog(logFile?.FullName);
+        if (!dryRun && applied > 0)
         {
-            if (outFinalFile == null)
+            using (var output = outRedlineFile!.Open(FileMode.CreateNew, FileAccess.Write)) staging.WriteTo(output);
+            if (finalizeAction != null)
             {
-                Console.Error.WriteLine("Error: --out-final is required when using --finalize.");
-                context.ExitCode = 1;
-                return;
-            }
-            
-            Console.WriteLine($"Creating finalized document: {outFinalFile.FullName}");
-            File.Copy(outRedlineFile.FullName, outFinalFile.FullName, true);
-            using (var doc = WordprocessingDocument.Open(outFinalFile.FullName, true))
-            {
-                if (finalizeAction == "accept") DocxFinalizer.AcceptAll(doc);
-                else if (finalizeAction == "reject") DocxFinalizer.RejectAll(doc);
+                staging.Position = 0;
+                using (var doc = WordprocessingDocument.Open(staging, true)) DocxFinalizer.Finish(doc, finalizeAction == "accept");
+                checks.Verify(staging);
+                using var final = outFinalFile!.Open(FileMode.CreateNew, FileAccess.Write);
+                staging.WriteTo(final);
             }
         }
-        
-        stopwatch.Stop();
-        Console.WriteLine($"\n✅ Done! Process completed in {stopwatch.Elapsed.TotalSeconds:F2} seconds.");
+        Console.WriteLine(JsonSerializer.Serialize(new {
+            dryRun, accepted = applied, rejected = ops.Ops.Count - applied,
+            validation = new { inputErrors = checks.Existing, outputErrors },
+            elapsedMs = stopwatch.ElapsedMilliseconds, peakBytes = Process.GetCurrentProcess().PeakWorkingSet64
+        }));
+        if (applied == 0 && logFile == null) context.ExitCode = 2;
     }
     catch (Exception ex)
     {
-        Console.Error.WriteLine($"\n❌ An unexpected error occurred: {ex.Message}");
-        // Console.Error.WriteLine(ex.StackTrace); // Uncomment for full debug info
+        Console.Error.WriteLine(ex.Message);
         context.ExitCode = 3;
     }
 });

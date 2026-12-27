@@ -1,79 +1,30 @@
 using System.Text;
 using System.Text.Json;
-using System.Text.Json.Serialization;
 using ClippitDocTool.Ir;
 
-namespace ClippitDocTool.Pipeline
+namespace ClippitDocTool.Pipeline;
+
+public static class MarkdownRenderer
 {
-    public static class MarkdownRenderer
+    private static readonly JsonSerializerOptions Options = new(JsonSerializerDefaults.Web);
+    public static string RenderCompact(IEnumerable<ParagraphContext> blocks)
     {
-        private static readonly JsonSerializerOptions JsonOpts = new()
+        var sb = new StringBuilder();
+        string? previous = null;
+        foreach (var block in blocks)
         {
-            WriteIndented = true,
-            DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
-            PropertyNamingPolicy = JsonNamingPolicy.CamelCase
-        };
-        
-        public static string RenderCompact(DocumentIr ir)
-        {
-            var sb = new StringBuilder();
-
-            foreach (var sec in ir.Sections)
-            {
-                if (sec.Heading is not null)
-                {
-                    RenderBlock(sec.Heading, sb, isHeading: true);
-                }
-
-                foreach (var b in sec.Blocks)
-                {
-                    if (b is ParagraphIr p)
-                    {
-                        RenderBlock(p, sb, isHeading: false);
-                    }
-                }
-            }
-
-            return sb.ToString();
+            var loc = block.Location;
+            var region = loc.Region + " " + loc.Part + string.Concat(loc.Cells.Select(c =>
+                $" / table {c.Table} row {c.Row} cell {c.CellIndex}"));
+            if (region != previous) sb.Append("<!-- LOCATION: ").Append(region).AppendLine(" -->");
+            previous = region;
+            sb.Append("[[").Append(block.BookmarkId).AppendLine("]]");
+            var context = block.Comments.Count == 0 ? "null" : JsonSerializer.Serialize(
+                new { block.BookmarkId, block.Type, block.Comments }, Options);
+            sb.Append("<!-- CONTEXT: ").Append(context).AppendLine(" -->");
+            if (loc.Level is int level) sb.Append('#', level).Append(' ');
+            sb.AppendLine(block.PlainText).AppendLine();
         }
-
-        private static void RenderBlock(BlockIr block, StringBuilder sb, bool isHeading)
-        {
-            sb.Append("[[").Append(block.BookmarkId).Append("]]");
-
-            bool hasContext = block.Context.Comments.Any();
-
-            if (hasContext)
-            {
-                sb.AppendLine();
-                sb.AppendLine("<!--");
-                sb.AppendLine("CONTEXT: {");
-                
-                var contextJson = JsonSerializer.Serialize(new 
-                {
-                    block.Context.BookmarkId,
-                    block.Context.Type,
-                    block.Context.Comments
-                }, JsonOpts);
-                sb.AppendLine(contextJson);
-                
-                sb.AppendLine("}");
-                sb.AppendLine("-->");
-            }
-            else
-            {
-                sb.AppendLine();
-                sb.AppendLine("<!-- CONTEXT: null -->");
-            }
-
-            if (isHeading && block is HeadingIr h)
-            {
-                sb.Append(' ', 1).Append('#', h.Level).Append(' '); 
-            }
-
-            // We *always* render the clean "PlainText"
-            sb.AppendLine(block.Context.PlainText);
-            sb.AppendLine(); 
-        }
+        return sb.ToString();
     }
 }

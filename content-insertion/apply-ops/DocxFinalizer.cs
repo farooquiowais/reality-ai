@@ -1,57 +1,45 @@
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Wordprocessing;
+using RealityAi;
 
 namespace ApplyOps;
 
 public static class DocxFinalizer
 {
-    public static void AcceptAll(WordprocessingDocument doc)
+    // Explicit CLI-only whole-document finalization, including existing simple
+    // insertions/deletions. It is never invoked by the review tools.
+    public static void Finish(WordprocessingDocument doc, bool accept)
     {
-        var body = doc.MainDocumentPart?.Document.Body;
-        if (body == null) return;
-        foreach (var ins in body.Descendants<InsertedRun>().ToList())
+        var main = doc.MainDocumentPart!;
+        foreach (var story in Story.All(main))
         {
-            var parent = ins.Parent;
-            if (parent != null)
+            foreach (var p in story.Paragraphs.ToList())
             {
-                foreach (var run in ins.Elements<Run>()) parent.InsertBefore(run.CloneNode(true), ins);
-                ins.Remove();
+                var mark = p.ParagraphProperties?.ParagraphMarkRunProperties;
+                if ((accept && mark?.Deleted != null) || (!accept && mark?.Inserted != null))
+                {
+                    // Word cells always need a trailing paragraph.
+                    if (p.Parent is TableCell cell && cell.LastChild == p && p.PreviousSibling() is not Paragraph)
+                        p.InsertAfterSelf(new Paragraph());
+                    p.Remove();
+                    continue;
+                }
+                mark?.RemoveAllChildren<Deleted>();
+                mark?.RemoveAllChildren<Inserted>();
             }
-        }
-        foreach (var del in body.Descendants<DeletedRun>().ToList()) del.Remove();
-        RemoveCommentArtifacts(doc.MainDocumentPart);
-    }
-
-    public static void RejectAll(WordprocessingDocument doc)
-    {
-        var body = doc.MainDocumentPart?.Document.Body;
-        if (body == null) return;
-        foreach (var ins in body.Descendants<InsertedRun>().ToList()) ins.Remove();
-        foreach (var del in body.Descendants<DeletedRun>().ToList())
-        {
-             var parent = del.Parent;
-            if (parent != null)
+            foreach (var change in story.Root.Descendants().Where(e => e is InsertedRun or DeletedRun).Reverse().ToList())
             {
-                foreach (var run in del.Elements<Run>()) parent.InsertBefore(run.CloneNode(true), del);
-                del.Remove();
+                if ((change is InsertedRun) == accept)
+                {
+                    foreach (var t in change.Descendants<DeletedText>().ToList())
+                        t.Parent!.ReplaceChild(new Text(t.Text) { Space = t.Space }, t);
+                    foreach (var child in change.ChildElements.ToList()) change.InsertBeforeSelf(child.CloneNode(true));
+                }
+                change.Remove();
             }
+            foreach (var c in story.Root.Descendants().Where(e => e is CommentRangeStart or CommentRangeEnd or CommentReference).ToList())
+                c.Remove();
         }
-        RemoveCommentArtifacts(doc.MainDocumentPart);
-    }
-
-    private static void RemoveCommentArtifacts(MainDocumentPart mainPart)
-    {
-        if (mainPart.WordprocessingCommentsPart != null)
-        {
-            mainPart.DeletePart(mainPart.WordprocessingCommentsPart);
-        }
-        var body = mainPart.Document?.Body;
-        if (body != null)
-        {
-            body.Descendants<CommentReference>().ToList().ForEach(e => e.Remove());
-            body.Descendants<CommentRangeStart>().ToList().ForEach(e => e.Remove());
-            body.Descendants<CommentRangeEnd>().ToList().ForEach(e => e.Remove());
-        }
+        if (main.WordprocessingCommentsPart is { } comments) main.DeletePart(comments);
     }
 }
-

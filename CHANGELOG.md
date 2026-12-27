@@ -4,6 +4,22 @@ All notable changes to this project are documented here. This project follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and uses
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- Preview mode, ordered edit outcomes, coverage counts and Open XML checks before output.
+- Paragraphs inside nested/merged table cells and shared header/footer parts. Header/footer comments are rejected explicitly.
+- Word-level tracked diffs, source and artifact fingerprints, repeatable anchors, and CLI version output.
+- Synthetic fidelity tests, an isolated npm install check, benchmarks, a Codex skill and an edit-plan evaluator.
+- Node 24 CI, weekly dependency updates, optional Codex PR review and tag-only OIDC publishing of the tested artifact.
+
+### Fixed
+
+- All-rejected plans no longer report success. Partial outcomes identify each rejected operation.
+- Span comments use exact run boundaries and normalized Unicode offsets. Unsupported destructive changes are refused rather than flattening complex runs.
+- Preserved unrelated revision IDs and stopped rewriting unrelated numeric attributes.
+
 ## [0.1.3] - 2026-12-27
 
 ### Added
@@ -57,6 +73,7 @@ All notable changes to this project are documented here. This project follows
 - Replaced the Ubuntu-only conversion scaffolder with a wrapper around the
   checked-in conversion and validation pipeline.
 
+[Unreleased]: https://github.com/farooquiowais/reality-ai/compare/v0.1.3...HEAD
 [0.1.3]: https://github.com/farooquiowais/reality-ai/releases/tag/v0.1.3
 [0.1.2]: https://github.com/farooquiowais/reality-ai/releases/tag/v0.1.2
 [0.1.1]: https://github.com/farooquiowais/reality-ai/releases/tag/v0.1.1
