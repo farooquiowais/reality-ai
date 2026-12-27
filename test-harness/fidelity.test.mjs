@@ -28,6 +28,39 @@ after(async () => {
   if (dir) await rm(dir, { recursive: true, force: true, maxRetries: 3 });
 });
 
+test("compact sessions deliver all context at the budget boundary or paginate without gaps", async () => {
+  async function call(name, args) {
+    const result = await mcp.client.callTool({name, arguments:args});
+    return JSON.parse(result.content[0].text);
+  }
+  const full = await call('open_document', {filePath:source, mode:'full'});
+  const limited = await call('open_document', {filePath:source, token_budget:200});
+  const document_id = limited.document_id;
+  const read = (mode, extra={}) => call('read_context',{document_id,mode,...extra});
+  assert.equal(limited.mode,'page');
+  const refs = r => Array.from(r.content.matchAll(/^\[(P\d+)/gm), m=>m[1]);
+  const seen = refs(limited);
+  let page = limited;
+  while(page.next_cursor !== null) {
+    page = await read('page',{cursor:page.next_cursor,token_budget:200});
+    assert.ok(page.content_tokens <= 200);
+    seen.push(...refs(page));
+  }
+  assert.deepEqual(seen,refs(full));
+  assert.equal(page.first_unread_cursor,null);
+  assert.equal((await read('auto',{token_budget:full.full_tokens})).content,full.content);
+  await assert.rejects(read('full',{token_budget:200}),/needs/);
+  const hits = await read('search',{queries:[clause]});
+  assert.equal(hits.matched,2);
+  assert.match((await read('comments')).content,/Existing note/);
+  assert.match((await read('table',{part:'/word/document.xml',table:1})).content,/Nested fee/);
+  const plan = {document_id,dry_run:true,operations:[rewrite(refs(hits)[1],clause.replace('30','45'))]};
+  assert.equal((await call('edit_document',plan)).would_apply,1);
+  await call('close_document',{document_id});
+  await assert.rejects(read('stats'),/closed/);
+  await call('close_document',{document_id:full.document_id});
+});
+
 test("duplicate clauses and repeated part text have distinct, repeatable anchors", async () => {
   const second = await mcp.read(source);
   assert.equal(second.markdown_content, review.markdown_content);

@@ -78,7 +78,7 @@ test("MCP CLI starts and advertises both document tools", () => {
   assert.equal(initializeResponse.result.serverInfo.version, pkg.version);
   assert.deepEqual(
     toolsResponse?.result?.tools.map((tool) => tool.name).sort(),
-    ["apply_edits_to_docx", "read_docx_for_analysis"],
+    ["apply_edits_to_docx", "close_document", "edit_document", "open_document", "read_context", "read_docx_for_analysis"],
   );
   assert.deepEqual(applyTool?.inputSchema.required, [
     "operations",

@@ -15,6 +15,16 @@ Method: use `tiktoken` with `o200k_base` and `encode_ordinary`. For each DOCX, s
 
 Markdown omits layout markup and [unsupported regions](api.md#limits). Plain text or selected excerpts can be smaller, but plain text alone lacks the paragraph IDs used to apply edits. These figures exclude tool schemas, JSON wrapping, prompts, responses and retries. They do not measure another agent or skill’s token use.
 
+## Compact full context
+
+On the same samples, count `read_docx_for_analysis.markdown_content` and `open_document`'s `content` in `full` mode using `gpt-tokenizer` with `o200k_base`. Both represent the same supported paragraphs. Compact mode shortens IDs, groups locations and omits empty context markers. Counts exclude JSON envelopes and generation. This measures input size, not model accuracy.
+
+| Sample | Indexed / returned | Annotated | Compact |
+| --- | ---: | ---: | ---: |
+| PEB Draft | 1,074 / 1,074 | 57,779 | 20,411 |
+| PEB ZSID | 670 / 670 | 46,291 | 25,751 |
+| SSD Proposal | 295 / 295 | 18,291 | 9,368 |
+
 ## Large synthetic contracts
 
 From the checkout, install dependencies (`npm ci`), then run `npm run benchmark`. To choose sizes, run e.g. `npm run benchmark -- 25 250`. The [manual benchmark workflow](https://github.com/farooquiowais/reality-ai/actions/workflows/benchmarks.yml) runs on Linux and Windows and uploads only metrics.

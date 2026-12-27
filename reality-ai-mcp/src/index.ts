@@ -10,6 +10,7 @@ import { Server } from "@modelcontextprotocol/sdk/server/index.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { CallToolRequestSchema, ErrorCode, ListToolsRequestSchema, McpError } from "@modelcontextprotocol/sdk/types.js";
 import { z } from "zod";
+import { open, read, close, openReview, session, closeReview } from './context.js';
 import { APPLY_OPS_PROJECT_PATH, CONVERSION_PROJECT_PATH, REALITY_AI_ROOT } from "./paths.js";
 
 const { name, version } = createRequire(import.meta.url)("../../package.json");
@@ -46,6 +47,7 @@ const editInput = z.strictObject({
   bookmarked_docx_path: file, sidecar_path: file, original_file_path: file,
   dry_run: z.boolean().optional().describe("Simulate and validate on a copy, without saving a redline."),
 });
+const compactEdit = close.extend({ operations: z.array(operation.extend({ Id: z.string().regex(/^P[1-9]\d*$/) })).min(1).max(1000), dry_run: z.boolean().optional() });
 
 function schema(value: z.ZodObject) {
   const { $schema, ...json } = z.toJSONSchema(value, { target: "draft-7" });
@@ -53,6 +55,10 @@ function schema(value: z.ZodObject) {
 }
 
 server.setRequestHandler(ListToolsRequestSchema, async () => ({ tools: [
+  { name:'open_document', inputSchema:schema(open), description:'For contracts prefer auto with the available document token_budget: returns full compact text if it fits, else first page. Explicit full without budget returns all indexed content. Keep document_id.' },
+  { name:'read_context', inputSchema:schema(read), description:'Read cached document by document_id. Use full, page with next_cursor until null, outline, section, search with queries, references with refs, paragraphs, table, comments or stats. Delivered counts are not review completion.' },
+  { name:'edit_document', inputSchema:schema(compactEdit), description:'Preview with dry_run:true or apply edits with session P-number IDs from open_document. Check rejected results.' },
+  { name:'close_document', inputSchema:schema(close), description:'Forget this session and delete its temporary analysis files.' },
   { name: "read_docx_for_analysis", inputSchema: schema(readInput),
     description: "Read DOCX paragraphs, table cells, headers and footers as annotated Markdown. Reuse all returned paths for edits." },
   { name: "apply_edits_to_docx", inputSchema: schema(editInput),
@@ -95,7 +101,7 @@ function response(payload: object, isError = false) {
   return { content: [{ type: "text" as const, text: JSON.stringify(payload) }], isError };
 }
 
-async function readDocument(args: unknown) {
+async function readDocument(args: unknown, compact?: z.infer<typeof open>) {
   const original = await inputFile(parse(readInput, args).filePath, ".docx");
   const dir = await fs.mkdtemp(path.join(os.tmpdir(), "reality-ai-read-"));
   const markdown = path.join(dir, "review.md");
@@ -110,6 +116,7 @@ async function readDocument(args: unknown) {
       coverage[item.region]++;
       if (item.cells.length) coverage.in_tables++;
     }
+    if (compact) return response({coverage,...await openReview(dir,{ original_file_path: original, bookmarked_docx_path: bookmarked, sidecar_path: sidecar },compact)});
     return response({ markdown_content: await fs.readFile(markdown, "utf8"), original_file_path: original,
       artifacts: { sidecar_path: sidecar, bookmarked_docx_path: bookmarked }, coverage });
   } catch (error) {
@@ -161,6 +168,20 @@ async function editDocument(args: Record<string, unknown> = {}) {
 }
 
 server.setRequestHandler(CallToolRequestSchema, async ({ params }) => {
+  if(params.name === 'open_document') {
+    const input = parse(open,params.arguments);
+    return readDocument({filePath:input.filePath},input);
+  }
+  if(params.name === 'read_context') {
+    const input = parse(read,params.arguments);
+    return response(session(input.document_id).query(input));
+  }
+  if(params.name === 'edit_document') {
+    const input = parse(compactEdit,params.arguments);
+    const doc = session(input.document_id);
+    return editDocument({...doc.paths,dry_run:input.dry_run, operations:input.operations.map(op=>({...op,Id:doc.resolve(op.Id)}))});
+  }
+  if(params.name === 'close_document') return response(await closeReview(parse(close,params.arguments).document_id));
   if (params.name === "read_docx_for_analysis") return readDocument(params.arguments);
   if (params.name === "apply_edits_to_docx") return editDocument(params.arguments);
   throw new McpError(ErrorCode.MethodNotFound, `Unknown tool: ${params.name}`);
