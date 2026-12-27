@@ -36,11 +36,11 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/realityy-ai/reality-ai.git"
+    "url": "git+https://github.com/farooquiowais/reality-ai.git"
   },
-  "homepage": "https://github.com/realityy-ai/reality-ai#readme",
+  "homepage": "https://github.com/farooquiowais/reality-ai#readme",
   "bugs": {
-    "url": "https://github.com/realityy-ai/reality-ai/issues"
+    "url": "https://github.com/farooquiowais/reality-ai/issues"
   },
   "publishConfig": {
     "access": "public"
