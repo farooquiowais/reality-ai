@@ -4,7 +4,7 @@ import { mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, before, test } from "node:test";
-import { attr, clause, connect, contract, json, nodes, openDoc, paragraphById, root, text } from "./documents.mjs";
+import { attr, clause, connect, contract, json, nodes, openDoc, paragraphById, root, sharedHeaderContract, text } from "./documents.mjs";
 
 let dir, source, original, mcp, review, entries, sidecar;
 const id = (value, n = 0) => entries.filter(e => e.text === value)[n].id;
@@ -136,6 +136,30 @@ test("nested cells, merged cells and shared headers/footers are targeted indepen
   assert.equal(text(doc("header1")), "Header revisedNew lineHeader table");
   assert.equal(text(doc("footer1")), "Footer revised");
   assert.equal(nodes(paragraphById(doc("footer1"), id("Footer note")), "delText")[0].textContent, "Footer note");
+});
+
+test("one shared header is indexed once across two sections; identical separate header remains distinct", async () => {
+  const source = join(dir,"shared header.docx");
+  await sharedHeaderContract(source);
+  const read = await mcp.read(source);
+  const index = (await json(read.artifacts.sidecar_path)).index;
+  const planned = (await json(join(read.artifacts.sidecar_path, "..", "review.planned.json"))).entries;
+  const sameText = planned.filter(e => e.text === "For internal review").map(e => [e.id,index[e.id]]).filter(([,location]) => location?.region === "header");
+  assert.equal(sameText.length,2,"one anchor for each physical header part");
+  assert.equal(new Set(sameText.map(([id])=>id)).size,2);
+  assert.deepEqual(sameText.map(([,location])=>location.part).sort(),["/word/header1.xml","/word/header2.xml"]);
+  const sharedId = sameText.find(([,location])=>location.part === "/word/header1.xml")[0];
+  const distinctId = sameText.find(([,location])=>location.part === "/word/header2.xml")[0];
+  assert.notEqual(sharedId,distinctId);
+  const result = await mcp.edit(read,[rewrite(sharedId,"Shared header revised")]);
+  assert.equal(result.applied,1);
+  const doc=await openDoc(result.final_docx_path);
+  assert.equal(text(doc("header1")),"Shared header revisedShared header table");
+  assert.equal(text(doc("header2")),"For internal reviewDistinct header table");
+  const references=nodes(doc("document"),"headerReference");
+  assert.deepEqual(references.map(reference=>reference.getAttributeNS("http://schemas.openxmlformats.org/officeDocument/2006/relationships","id")),["h1","h1","h2"]);
+  assert.ok(paragraphById(doc("header1"),sharedId));
+  assert.ok(paragraphById(doc("header2"),distinctId));
 });
 
 test("preview, all-rejected and partial runs give ordered, accurate reports", async () => {

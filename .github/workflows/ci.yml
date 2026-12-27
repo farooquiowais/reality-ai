@@ -56,3 +56,8 @@ jobs:
 
       - name: Install and exercise the tarball
         run: npm run test:package
+
+      - name: Test Windows PowerShell quickstart with spaced DOCX path
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: ./docs/windows-quickstart.ps1 -CheckOnly

@@ -52,6 +52,8 @@ Use `auto` with the available document budget to read everything that fits in on
 
 You’ll need **Node.js 20+**, **npm** and the **[.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0)**. The .NET tools restore their NuGet dependencies on first use.
 
+On Windows, use the [PowerShell quickstart](docs/windows-quickstart.md). The native MCP server does not require Git Bash or WSL.
+
 ### Run the example without an API key
 
 Run the example from source or [start the npm server](#start-the-published-npm-server) for use with an agent.

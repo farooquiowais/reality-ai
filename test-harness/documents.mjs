@@ -60,6 +60,26 @@ export async function contract(file, pages = 2, demo = false) {
   await writeFile(file, zipSync(entries, { mtime: new Date(2020, 0, 1) }), { flag: "wx" });
 }
 
+export async function sharedHeaderContract(file) {
+  const sharedHeader = `<w:hdr ${namespaces}>${paragraph(shared)}${table("Shared header table")}</w:hdr>`;
+  const distinctHeader = `<w:hdr ${namespaces}>${paragraph(shared)}${table("Distinct header table")}</w:hdr>`;
+  const ending = id => `<w:p><w:pPr><w:sectPr><w:headerReference w:type="default" r:id="${id}"/><w:footerReference w:type="default" r:id="f"/></w:sectPr></w:pPr></w:p>`;
+  const finalSection = id => `<w:sectPr><w:headerReference w:type="default" r:id="${id}"/><w:footerReference w:type="default" r:id="f"/></w:sectPr>`;
+  const parts = {
+    "[Content_Types].xml": `<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
+      <Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>
+      ${Object.entries({ document: "document.main", header1: "header", header2: "header", footer1: "footer" })
+        .map(([name,type])=>`<Override PartName="/word/${name}.xml" ContentType="${types}.${type}+xml"/>`).join("")}</Types>`,
+    "_rels/.rels": `<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="doc" Type="${rel}/officeDocument" Target="word/document.xml"/></Relationships>`,
+    "word/_rels/document.xml.rels": `<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="h1" Type="${rel}/header" Target="header1.xml"/><Relationship Id="h2" Type="${rel}/header" Target="header2.xml"/><Relationship Id="f" Type="${rel}/footer" Target="footer1.xml"/></Relationships>`,
+    "word/document.xml": `<w:document ${namespaces}><w:body>${paragraph("Section One")}${paragraph("Shared header text")}${ending("h1")}${paragraph("Section Two")}${paragraph("Shared header text")}${ending("h1")}${paragraph("Section Three")}${paragraph("Shared header text")}${finalSection("h2")}</w:body></w:document>`,
+    "word/header1.xml": sharedHeader,
+    "word/header2.xml": distinctHeader,
+    "word/footer1.xml": `<w:ftr ${namespaces}>${paragraph("Footer")}</w:ftr>`,
+  };
+  await writeFile(file,zipSync(Object.fromEntries(Object.entries(parts).map(([name,xml])=>[name,strToU8(xml)])),{mtime:new Date(2020,0,1)}),{flag:"wx"});
+}
+
 export async function openDoc(file) {
   const archive = unzipSync(await readFile(file));
   return part => new DOMParser().parseFromString(strFromU8(archive[`word/${part}.xml`]), "application/xml");
