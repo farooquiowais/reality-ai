@@ -74,7 +74,7 @@ test("MCP CLI starts and advertises both document tools", () => {
 
   assert.ok(initializeResponse?.result?.serverInfo);
   assert.equal(initializeResponse.result.serverInfo.name, "reality-ai-mcp");
-  assert.equal(initializeResponse.result.serverInfo.version, "0.1.2");
+  assert.equal(initializeResponse.result.serverInfo.version, "0.1.3");
   assert.deepEqual(
     toolsResponse?.result?.tools.map((tool) => tool.name).sort(),
     ["apply_edits_to_docx", "read_docx_for_analysis"],

@@ -60,7 +60,7 @@ async function runDotnet(args: string[], action: string): Promise<void> {
 }
 
 const server = new Server(
-  { name: "reality-ai-mcp", version: "0.1.2" },
+  { name: "reality-ai-mcp", version: "0.1.3" },
   { capabilities: { tools: {} } },
 );
 

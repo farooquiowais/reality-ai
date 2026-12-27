@@ -4,7 +4,7 @@ All notable changes to this project are documented here. This project follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and uses
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [0.1.3] - 2026-12-27
 
 ### Added
 
@@ -13,12 +13,10 @@ All notable changes to this project are documented here. This project follows
 
 ### Changed
 
-- Updated README badges and links for `farooquiowais/reality-ai`, replaced the
-  hardcoded version badge with live npm version and downloads badges, and
-  refreshed install examples to use the published package without a version pin.
-- Normalized the npm `bin` path to eliminate publish-time normalization
-  warnings.
-- Synchronized MCP `serverInfo` version with the `0.1.2` package version.
+- Updated README badges, links, install examples, and npm metadata for the
+  public repository and live npm package.
+- Normalized the npm `bin` path to eliminate publish-time warnings.
+- Synchronized MCP `serverInfo` metadata with the package version.
 
 ### Fixed
 
@@ -59,7 +57,7 @@ All notable changes to this project are documented here. This project follows
 - Replaced the Ubuntu-only conversion scaffolder with a wrapper around the
   checked-in conversion and validation pipeline.
 
-[Unreleased]: https://github.com/farooquiowais/reality-ai/compare/v0.1.2...HEAD
+[0.1.3]: https://github.com/farooquiowais/reality-ai/releases/tag/v0.1.3
 [0.1.2]: https://github.com/farooquiowais/reality-ai/releases/tag/v0.1.2
 [0.1.1]: https://github.com/farooquiowais/reality-ai/releases/tag/v0.1.1
 [0.1.0]: https://github.com/farooquiowais/reality-ai/releases/tag/v0.1.0
