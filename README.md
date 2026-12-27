@@ -28,7 +28,9 @@ A text search finds both clauses. Reality AI gives each paragraph a distinct Wor
 
 ## Why Reality AI?
 
-Reality AI is an open-source [Model Context Protocol (MCP)](https://modelcontextprotocol.io/) server that runs locally. The agent reads Markdown and proposes structured edits. It never has to rewrite Word’s XML.
+**Keep the agent focused on the clause.** Reality AI is an open-source [Model Context Protocol (MCP)](https://modelcontextprotocol.io/) server that runs locally. The agent reads annotated Markdown and sends a bookmark ID, a proposed change and an optional comment. The editor handles XML runs, comment ranges and tracked revisions. The agent never needs to read or generate raw Word XML.
+
+Across [three sample contracts](docs/benchmarks.md#document-context), the annotated Markdown used **93.8% fewer tokens** than the full XML for the document body, headers, footers and comments. That measures document context, not the total cost of an agent session.
 
 - **Preserve surrounding formatting.** Word can split a phrase across several XML runs. The editor uses the .NET Open XML SDK to revise the affected text while keeping surrounding styles and paragraph numbering in place.
 - **Preview before saving.** A dry run checks for changes to the source, resolves each bookmark and tests the proposed redline for new Open XML schema errors.
