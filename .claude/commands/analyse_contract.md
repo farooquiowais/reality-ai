@@ -64,7 +64,7 @@ Use the Reality AI MCP tool to prepare the document.
 3. If the response does not contain these fields, or parsing fails:
 
    - Stop the pipeline.
-   - Show the user the raw tool response.
+   - Summarize the failure without exposing document contents.
    - Explain that the command cannot continue without these artifacts.
 
 4. Keep `sidecar_path`, `bookmarked_docx_path`, and `original_file_path` **exactly as returned**. Do not modify or normalise them.
@@ -289,11 +289,15 @@ Adjust your operations JSON to satisfy the schema (especially Id, Type, and type
 
 Re-issue the apply_edits_to_docx call with corrected operations.
 
-If the tool returns success with a final_docx_path:
+Use `dry_run: true` first when supported. Check `results`, `rejected` and `validation`.
+Resolve rejections and confirm the plan is authorized before writing a redline.
+Do not attach Word comments to header/footer edits. See `docs/api.md`.
+
+If the tool returns success or partial with a final_docx_path:
 
 Treat that path as the authoritative location of the redlined contract.
 
-Do not assume that every operation succeeded; some may have been rejected internally and logged.
+Report rejected operations and reasons separately. If the result has no final path, do not claim a redline was saved.
 
 Focus your user-facing explanation on the intent and substance of the edits.
 

@@ -5,45 +5,41 @@
 [![npm downloads](https://img.shields.io/npm/dm/reality-ai-mcp)](https://www.npmjs.com/package/reality-ai-mcp)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-**Reality AI is a deterministic OpenXML editing engine for Microsoft Word documents, exposed as an MCP server.** It converts a `.docx` to bookmark-annotated Markdown for review, then applies typed operations back through the OpenXML SDK as native Word comments and tracked changes—without asking the model to edit raw XML.
+**Give AI agents Word’s Track Changes.** Reality AI is a local MCP server that turns proposed edits into native Word comments and tracked revisions. Reviewers can open the redlined copy in Word, inspect each change and decide what to accept.
+
+> **Example:** Two schedules say “Payment is due within 30 days of invoice.” Ask for 45 days in Schedule 2 only. The agent picks that paragraph's bookmark. The editor records a deletion of `30`, an insertion of `45` and a comment, leaving Schedule 1 alone. [Run the synthetic check](docs/codex.md#evaluate-an-edit-plan).
+
+[Quickstart](#install-and-quickstart) · [Codex guide](docs/codex.md) · [Tool reference](docs/api.md) · [Benchmarks](docs/benchmarks.md) · [Roadmap](ROADMAP.md)
 
 ## Why Reality AI?
 
-- **Zero-corruption OpenXML edits:** LLMs editing raw `word/document.xml` often break comment range pairs, split text runs, or corrupt numbering and trigger Word’s “unreadable content” error. Reality AI applies validated, typed OpenXML SDK operations instead.
-- **Stable bookmark anchors:** `BMK_...` bookmarks map each edit to the exact paragraph or span in the original `.docx`, preserving existing styles, numbering, and layout.
-- **Auditable redlines:** Every run validates operations against the JSON sidecar, leaves the source `.docx` untouched, and writes a JSONL log alongside native Word comments and tracked changes.
+- **Word structure stays in code.** Agents read Markdown and propose typed operations. The .NET Open XML SDK handles the XML runs, bookmarks and revision markup.
+- **Repeated text has an address.** `BMK_...` IDs distinguish paragraphs. A span comment can select one occurrence of a phrase within a paragraph.
+- **The original stays intact.** The editor checks targets against a JSON index, writes a separate redline and records outcomes in a JSONL log.
+
+## Document support
+
+This page describes `master`. The [published 0.1.3 release](https://github.com/farooquiowais/reality-ai/tree/v0.1.3) supports body edits and comments. **Use the checkout below** for preview, detailed outcomes, table/part coverage, word-level revisions and schema checks until the next npm release.
+
+| Region on `master` | Read | Comment | Tracked insert, rewrite, delete |
+| --- | --- | --- | --- |
+| Body paragraphs and headings | Yes | Paragraph or span | Yes |
+| Body tables, including nested and merged cells | Yes | Paragraph or span | Within a cell |
+| Headers and footers, including their tables | Once per part | No | Yes |
+| Text boxes, footnotes and endnotes | No | No | No |
+
+Word-level rewrites support ordinary text runs. The engine rejects destructive edits on complex fields or pending revisions. Shared header edits affect every section using that part. [Limitations and validation behavior](docs/api.md#limits).
 
 ## What it does
 
 `reality-ai-mcp` exposes two local MCP tools:
 
 1. **`read_docx_for_analysis`** converts a `.docx` into compact Markdown with stable `BMK_...` bookmark IDs, and creates a bookmarked DOCX plus a JSON sidecar mapping those IDs to document locations.
-2. **`apply_edits_to_docx`** validates structured operations against the sidecar and writes a redlined DOCX with Word comments and tracked insertions/deletions. The source document is not overwritten.
+2. **`apply_edits_to_docx`** checks operations against the sidecar. Use `dry_run: true` on `master` to preview the plan. Check `applied`, `would_apply`, `rejected` and `results` before reporting success.
 
 The repository includes two .NET 8 helpers: `document-conversion` builds the Markdown, bookmarks, and sidecar; `content-insertion` applies edits using the sidecar. `ms-word-validation` contains an optional, more extensive DOCX validation script. Sample, privacy-edited documents are in `examples/`; operation fixtures and automated tests are in `test-harness/`.
 
-## Architecture
-
-```text
-AI client (Codex, OpenCode, Claude)
-                 │ MCP over stdio
-                 ▼
-        reality-ai-mcp (Node.js)
-          ┌──────┴────────┐
-          │               │
-          ▼               ▼
- document-conversion   content-insertion
-   .NET 8 / OpenXML     .NET 8 / OpenXML
-          │               │
-          └──────┬────────┘
-                 ▼
-      DOCX + Markdown + sidecar
-        + redlined DOCX/log
-
- ms-word-validation: optional DOCX structure/schema checks
-```
-
-The MCP process launches the checked-in .NET projects with `dotnet` and argument arrays (no shell interpolation). Paths are built with Node's `path` module, so the MCP server works with platform-native paths on Linux, macOS, and Windows.
+See [Architecture](docs/architecture.md) for the path from an MCP call to a validated redline.
 
 ## Requirements
 
@@ -68,20 +64,21 @@ npm install --global reality-ai-mcp
 reality-ai-mcp
 ```
 
-For local development, from the repository root:
+To try the latest source and reproduce the example without an API key:
 
 ```sh
+git clone https://github.com/farooquiowais/reality-ai.git
+cd reality-ai
 npm ci
 npm run build
-npm run test-harness
-npm start
+npm run eval
 ```
 
 `REALITY_AI_ROOT` can optionally point to a checkout containing the helper projects. By default, the server locates them relative to its installed package, so a normal npm install does not need this setting.
 
 ## MCP client configuration
 
-Use the package command below to launch the published server. For local development, replace the `npx` command and arguments with `node` and the absolute path to `reality-ai-mcp/dist/index.js`.
+The settings below launch the npm release. To use the checkout, replace `npx` and its arguments with `node` and the absolute path to `reality-ai-mcp/dist/index.js`.
 
 ### Codex CLI
 
@@ -132,39 +129,13 @@ Both use an `mcpServers` JSON object. Add this entry to Claude Desktop's `claude
 }
 ```
 
-## Tool details
+## Try a review
 
-### `read_docx_for_analysis`
+Give your MCP client an absolute path to a synthetic `.docx` and ask:
 
-Input:
+> Read this contract with Reality AI. Find the payment deadline in the second schedule. Show the proposed edit and any skipped regions before you change the file.
 
-```json
-{ "filePath": "/absolute/path/to/contract.docx" }
-```
-
-The response text is a JSON object containing `markdown_content`, the normalized `original_file_path`, and `artifacts.sidecar_path` / `artifacts.bookmarked_docx_path`. Keep those artifact paths unchanged for the next call. Relative input paths resolve from the MCP process working directory; absolute paths are recommended.
-
-### `apply_edits_to_docx`
-
-Input:
-
-```json
-{
-  "original_file_path": "/absolute/path/to/contract.docx",
-  "bookmarked_docx_path": "/temporary/path/contract_with_bookmarks.docx",
-  "sidecar_path": "/temporary/path/contract.sidecar.json",
-  "operations": [
-    {
-      "Id": "BMK_P_exact-id-from-markdown",
-      "Type": "COMMENT",
-      "Scope": "paragraph",
-      "Comment": "Confirm this obligation and its risk allocation."
-    }
-  ]
-}
-```
-
-Supported operation types are `COMMENT`, `REWRITE_PARAGRAPH`, `INSERT`, and `DELETE_PARAGRAPH`. Each `Id` must be copied from the Markdown bookmark marker and present in the sidecar. Span comments require `Scope: "span"` and a `Match.Text` exact substring. The output redline is written beside the original DOCX; a JSONL operation log is written in the temporary artifacts directory.
+See [tool inputs, outputs and examples](docs/api.md) for `COMMENT`, `REWRITE_PARAGRAPH`, `INSERT` and `DELETE_PARAGRAPH`.
 
 ## Development and tests
 
@@ -173,10 +144,12 @@ npm ci
 npm run lint          # TypeScript type-check
 npm run build         # Compile the MCP server
 npm run test-harness  # MCP protocol tests + DOCX conversion/edit integration test
+npm run test:package  # Install the tarball and call both tools in isolation
+npm run benchmark     # 100, 500 and 1,000 synthetic page blocks
 npm pack --dry-run    # Inspect the npm package contents
 ```
 
-The test harness uses a sample document from `examples/` and creates all generated files in the OS temporary directory. See [CONTRIBUTING.md](CONTRIBUTING.md) for the full workflow.
+The harness exercises real MCP calls on synthetic documents and a sample from `examples/`. On one Linux run the 1,000-block fixture produced **13,009 anchors and 1,000 applied edits**. [Method and results](docs/benchmarks.md) · [Contributing](CONTRIBUTING.md) · [Changelog](CHANGELOG.md).
 
 ## Security
 
@@ -184,7 +157,7 @@ Treat every `.docx`, sidecar, operations file, and MCP request as untrusted inpu
 
 ## Legal and privacy note
 
-This software is document-processing infrastructure, not legal advice. AI-generated review comments and edits require review by a qualified lawyer. The included examples are provided for demonstration and testing; do not use them as contract templates. Treat any DOCX sent to the local server as sensitive data: the source is processed locally, but temporary artifacts are created under the operating system's temporary directory and the final redline is saved beside the source file.
+The engine processes files locally. Your MCP client can send returned text and existing comments to its model provider. Check your data policy first. Temporary artifacts contain document data; remove them when the review is complete. The redline is written beside the source. A qualified reviewer should check proposed legal changes.
 
 ## License
 
