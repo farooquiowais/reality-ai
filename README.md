@@ -5,13 +5,13 @@
 [![npm downloads](https://img.shields.io/npm/dm/reality-ai-mcp)](https://www.npmjs.com/package/reality-ai-mcp)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-**Reality AI turns Microsoft Word documents into traceable, AI-reviewable text and applies structured edits back as Word comments and tracked changes.** It is exposed to compatible AI clients through the Model Context Protocol (MCP).
+**Reality AI is a deterministic OpenXML editing engine for Microsoft Word documents, exposed as an MCP server.** It converts a `.docx` to bookmark-annotated Markdown for review, then applies typed operations back through the OpenXML SDK as native Word comments and tracked changes—without asking the model to edit raw XML.
 
 ## Why Reality AI?
 
-- **Native OpenXML anchors:** stable bookmarks target the actual paragraphs in your `.docx`, so edits land on the right clause without a lossy Markdown or PDF round-trip.
-- **Review-ready redlines:** comments and tracked insertions, rewrites, and deletions preserve surrounding styling and numbering and stay editable in Microsoft Word.
-- **Auditable by design:** sidecar validation and per-run logs record what was targeted and applied, giving legal reviewers a clear history of every change.
+- **Zero-corruption OpenXML edits:** LLMs editing raw `word/document.xml` often break comment range pairs, split text runs, or corrupt numbering and trigger Word’s “unreadable content” error. Reality AI applies validated, typed OpenXML SDK operations instead.
+- **Stable bookmark anchors:** `BMK_...` bookmarks map each edit to the exact paragraph or span in the original `.docx`, preserving existing styles, numbering, and layout.
+- **Auditable redlines:** Every run validates operations against the JSON sidecar, leaves the source `.docx` untouched, and writes a JSONL log alongside native Word comments and tracked changes.
 
 ## What it does
 
